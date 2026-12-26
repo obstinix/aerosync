@@ -5,8 +5,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { KX, LAT0, LON0, PEAK, place } from './camera.ts';
 import { mix } from './motion.ts';
-import { bow, climb, seed, type Screen } from './screen.ts';
-import { GRADE, LAND, SHADE, SHAPE, SKY, TRAIL, WAITING } from './shaders.ts';
+import { bow, climb, seed, tall, type Screen } from './screen.ts';
+import { COLUMN, GRADE, LAND, SHADE, SHAPE, SKY, TRAIL, WAITING } from './shaders.ts';
 import { MAP, onMap, type Tale, type Wait } from './story.ts';
 import albedoUrl from './maps/albedo.webp'; import heightUrl from './maps/height.webp'; import lightsUrl from './maps/lights.webp';
 
@@ -29,7 +29,7 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
   const texture = (image: HTMLImageElement, colour = false) => { const t = new THREE.Texture(image); t.flipY = false; t.anisotropy = light ? 2 : 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const lift = (lon: number, lat: number) => { const x = Math.round((lon - MAP.west) / (MAP.east - MAP.west) * (W - 1)), y = Math.round((MAP.north - lat) / (MAP.north - MAP.south) * (H - 1)); return x < 0 || y < 0 || x >= W || y >= H ? 0 : field[y * W + x]!; };
 
-  const minute = { value: 0 }, eye = { value: new THREE.Vector3() }, shut = { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, size = { value: new THREE.Vector2(1, 1) }, thick = { value: 1 };
+  const rise = { value: 0 }, minute = { value: 0 }, eye = { value: new THREE.Vector3() }, shut = { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, size = { value: new THREE.Vector2(1, 1) }, thick = { value: 1 };
   // Two flat passes over the land: its shape once, its shadows whenever the sun has moved.
   const flatCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), flatQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flatScene = new THREE.Scene(); flatScene.add(flatQuad); flatQuad.frustumCulled = false;
   const pass = (to: THREE.WebGLRenderTarget, material: THREE.Material) => { flatQuad.material = material; renderer.setRenderTarget(to); renderer.render(flatScene, flatCamera); renderer.setRenderTarget(null); };
@@ -38,17 +38,18 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
   pass(shape, shapeM);
 
   const land = new THREE.Mesh(new THREE.PlaneGeometry((MAP.east - MAP.west) * KX, MAP.north - MAP.south, q.mesh[0], q.mesh[1]).rotateX(-Math.PI / 2).translate(((MAP.west + MAP.east) / 2 - LON0) * KX, 0, LAT0 - (MAP.south + MAP.north) / 2),
-    new THREE.ShaderMaterial({ ...LAND, uniforms: { heights: { value: heights }, albedo: { value: texture(al!, true) }, lights: { value: texture(li!) }, shape: { value: shape.texture }, shade: { value: shade.texture }, eye, shut, minute } })); land.frustumCulled = false;
+    new THREE.ShaderMaterial({ ...LAND, uniforms: { heights: { value: heights }, albedo: { value: texture(al!, true) }, lights: { value: texture(li!) }, shape: { value: shape.texture }, shade: { value: shade.texture }, eye, shut, minute, hush: rise } })); land.frustumCulled = false;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 24), new THREE.ShaderMaterial({ ...SKY, side: THREE.BackSide, depthWrite: false, defines: { CLOUDS: q.clouds }, uniforms: { minute } })); sky.frustumCulled = false;
 
   const corners = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0]), 3), strip = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', corners); g.setIndex([0, 2, 1, 1, 2, 3]); return g; };
   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide } as const;
-  const trailU = { minute, size, thick, hero: { value: -1 }, heroOn: { value: 0 }, whole: { value: 0 } };
+  const trailU = { minute, size, thick, lit: { value: new THREE.Vector2(-1, -1) }, heroOn: { value: 0 }, whole: { value: 0 }, hush: rise };
   const trails = new THREE.Mesh(strip(), new THREE.ShaderMaterial({ ...TRAIL, ...over, uniforms: trailU })); trails.frustumCulled = false; trails.renderOrder = 2;
   const spots = new THREE.InstancedBufferAttribute(new Float32Array(WAITS * 4), 4).setUsage(THREE.DynamicDrawUsage), lampG = strip(); lampG.setAttribute('at', spots);
   const lamps = new THREE.Mesh(lampG, new THREE.ShaderMaterial({ ...WAITING, ...over, depthTest: false, uniforms: { size, thick } })); lamps.frustumCulled = false; lamps.renderOrder = 3;
 
-  const scene = new THREE.Scene(); scene.add(sky, land, trails, lamps);
+  const columns = new THREE.Mesh(strip(), new THREE.ShaderMaterial({ ...COLUMN, ...over, depthTest: false, uniforms: { size, thick, rise } })); columns.frustumCulled = false; columns.renderOrder = 4; columns.visible = false;
+  const scene = new THREE.Scene(); scene.add(sky, land, trails, lamps, columns);
   const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 600), target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.samples }), composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 1); composer.addPass(bloom); composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, ...GRADE }));
 
@@ -66,7 +67,9 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
         for (let k = 0; k < N; k++) { const u = k / N, v = (k + 1) / N; A.push(...spot(u), o.off + (f.on - f.off) * u); B.push(...spot(v), o.off + (f.on - f.off) * v); K.push(kind, o.flownBy); }
       }));
       const g = trails.geometry; g.dispose(); const next = strip(); next.setAttribute('A', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); next.setAttribute('B', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); next.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(K), 2)); next.instanceCount = K.length / 2; trails.geometry = next;
-      trailU.hero.value = t.hero?.line ?? -1;
+      const list = t.hurts.filter(h => onMap(t.airports[h.airport]!)).reverse(), most = t.hurts[0]?.minutes ?? 1, at = new Float32Array(list.length * 4), part = new Float32Array(list.length * 2);
+      list.forEach((h, k) => { const a = t.airports[h.airport]!, [x, z] = place(a.lon, a.lat); at.set([x, lift(a.lon, a.lat), z, 0], k * 4); part.set([tall(h.minutes, most), h.direct / Math.max(1, h.minutes)], k * 2); });
+      columns.geometry.dispose(); const c = strip(); c.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); c.setAttribute('part', new THREE.InstancedBufferAttribute(part, 2)); c.instanceCount = list.length; columns.geometry = c;
     },
     size(w, h) {
       const r = Math.min(devicePixelRatio, q.sharp); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r * q.bloom, h * r * q.bloom);
@@ -74,7 +77,7 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
     },
     draw(m) {
       minute.value = m.minute; camera.fov = m.pose.fov; camera.updateProjectionMatrix(); camera.position.set(...m.pose.eye); camera.lookAt(...m.pose.aim); eye.value.copy(camera.position);
-      m.dark.forEach((d, i) => { if (shut.value[i]) shut.value[i]!.w = d; }); trailU.heroOn.value = m.hero; trailU.whole.value = m.whole;
+      m.dark.forEach((d, i) => { if (shut.value[i]) shut.value[i]!.w = d; }); trailU.heroOn.value = m.hero; trailU.whole.value = m.whole; trailU.lit.value.set(...m.lit); rise.value = m.rise; columns.visible = m.rise > 0.002;
       const n = new Map<number, number>(); let k = 0;
       if (tale) for (const w of waits) { if (w.from > m.minute || k >= WAITS) break; if (m.minute >= w.to) continue; const i = n.get(w.airport) ?? 0, a = tale.airports[w.airport]!, [x, z] = place(a.lon, a.lat), [dx, dz] = seed(i); n.set(w.airport, i + 1); spots.setXYZW(k++, x + dx, lift(a.lon, a.lat) + 0.05, z + dz, w.direct ? 1 : 0); }
       lampG.instanceCount = k; spots.needsUpdate = true; lamps.visible = k > 0;

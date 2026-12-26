@@ -25,6 +25,17 @@ test('the followed aircraft is late on every leg the film names, in order', () =
   assert.equal(words(delhi, offs[0]!), 'VT-ICB leaves Delhi for Jaipur, 111 minutes late.'); assert.equal(legAt(delhi, offs[0]! - 1), -1); assert.equal(legAt(delhi, END), -1);
 });
 
+test('any aircraft can be followed, and every minute of its day has a true line', () => {
+  const change = { ...nothing(), closures: [{ airport: at('DEL'), start: 90, end: 270 }] }, result = simulate(day, change, limits);
+  for (const p of day.planes.filter((_, i) => i % 40 === 0)) { const t = tellOf(day, airports, change, result, p.tail); assert.ok(t.hero?.chosen); assert.equal(t.hero.legs.length, p.flights.length); for (let m = 0; m <= END; m += 10) { const w = words(t, m); assert.ok(w.startsWith(p.tail) && !/undefined|NaN/.test(w), w); } }
+  assert.equal(tellOf(day, airports, change, result, 'nobody').hero?.tail, 'VT-ICB');
+});
+
+test('chains and lost time add up to the result', () => {
+  assert.equal(delhi.chains.length, 5); assert.equal(delhi.chains[0]!.tail, 'VT-ICB'); assert.deepEqual(delhi.chains.map(c => c.legs.length), [8, 7, 7, 7, 6]);
+  assert.equal(delhi.hurts.reduce((a, h) => a + h.late, 0), 269); assert.equal(delhi.hurts.reduce((a, h) => a + h.knockOn, 0), 174); assert.equal(delhi.hurts[0]!.airport, at('DEL')); assert.ok(delhi.hurts.every(h => h.direct <= h.minutes));
+});
+
 test('there is always something true to say, and time always moves on', () => {
   const tales = [delhi, tale({}), tale({ closures: [{ airport: at('AGX'), start: 0, end: 30 }] }), tale({ holds: [{ plane: 5, flight: 1, minutes: 120 }] }), tale({ closures: ['DEL', 'BOM', 'BLR', 'CCU', 'HYD'].map((c, i) => ({ airport: at(c), start: i * 200, end: i * 200 + 300 })) })];
   for (const t of tales) for (let m = 0; m <= END; m += 5) { const w = words(t, m); assert.ok(w.length > 10 && !/undefined|NaN|Infinity/.test(w), w); assert.ok(pace(t, m) >= 9 && pace(t, m) <= 120); }

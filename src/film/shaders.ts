@@ -36,7 +36,7 @@ void main(){ vec3 s=sunAt(${MAP.west}.+G.x*${MAP.east - MAP.west}.,${MAP.north}.
   gl_FragColor=vec4(smoothstep(0.,1.,clamp(k,0.,1.)),0.,0.,1.); }` };
 
 export const LAND = { vertexShader: 'uniform sampler2D heights; out vec3 P; out vec2 G; void main(){ G=vec2(uv.x,1.-uv.y); vec3 p=position; p.y=texture(heights,G).x; P=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
-  fragmentShader: /* glsl */`${HEAD} in vec3 P; in vec2 G; uniform sampler2D heights,albedo,lights,shape,shade; uniform vec3 eye; uniform vec4 shut[5]; ${SUN}
+  fragmentShader: /* glsl */`${HEAD} in vec3 P; in vec2 G; uniform sampler2D heights,albedo,lights,shape,shade; uniform vec3 eye; uniform vec4 shut[5]; uniform float hush; ${SUN}
 void main(){
   vec2 hl=texture(heights,G).xy; float land=smoothstep(.35,.65,hl.y); vec3 sh=texture(shape,G).xyz; vec2 nx=sh.xy*2.-1.; vec3 N=vec3(nx.x,sqrt(max(.02,1.-dot(nx,nx))),nx.y), V=normalize(eye-P);
   float lon=${MAP.west}.+G.x*${MAP.east - MAP.west}., lat=${MAP.north}.-G.y*${H}.; vec3 S=sunAt(lon,lat);
@@ -51,7 +51,7 @@ void main(){
   sea+=vec3(.022,.060,.060)*(sun*max(S.y,0.)+sky)*smoothstep(0.,.35,hl.y); c=mix(sea,c,land);
   // Lamps come on as the sky darkens. A closed airport takes its city with it, from the middle outwards.
   float night=1.-smoothstep(-.13,.03,S.y), off=0.; for(int i=0;i<5;i++){ float r=shut[i].z*min(1.,shut[i].w*1.15); if(shut[i].w>.004) off=max(off,(1.-smoothstep(r*.72,r+.02,length(P.xz-shut[i].xy)))*smoothstep(0.,.12,shut[i].w)); }
-  float l=texture(lights,G).r; c+=mix(vec3(1.,.42,.12),vec3(1.,.66,.34),l*l)*(l*l*l*1.75+l*.34)*night*(1.-off*.985); c*=1.-off*night*.4;
+  float l=texture(lights,G).r; c+=mix(vec3(1.,.42,.12),vec3(1.,.66,.34),l*l)*(l*l*l*1.75+l*.34)*night*(1.-off*.985)*(1.-.72*hush); c*=1.-off*night*.4;
   float far=1.-exp(-pow(length(eye-P)/58.,3.6)); far=max(far,1.-smoothstep(0.,.15,min(min(G.x,1.-G.x)*1.9,G.y)+.02*(noise(G*22.)-.5))); gl_FragColor=vec4(mix(c,air,clamp(far,0.,1.)),1.); }` };
 
 export const SKY = { vertexShader: 'out vec3 D; void main(){ D=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }',
@@ -64,19 +64,24 @@ void main(){ vec3 d=normalize(D), S=sunAt(82.,24.); float s=S.y,u=max(d.y,0.); v
   vec3 g=floor(d*260.); float st=step(.9985,hash(g.xy+g.z*.37)); c+=st*hash(g.yz)*.5*(1.-smoothstep(-.2,-.06,s))*smoothstep(.02,.25,u); gl_FragColor=vec4(c,1.); }` };
 
 /** A flight is a long exposure: each point of its trail remembers the minute it was flown, and cools from then on. */
-export const TRAIL = { vertexShader: /* glsl */`precision highp float; in vec4 A,B; in vec2 kind; uniform vec2 size; uniform float thick,hero,heroOn,whole; out vec4 C; out float y; ${SUN}
+export const TRAIL = { vertexShader: /* glsl */`precision highp float; in vec4 A,B; in vec2 kind; uniform vec2 size; uniform vec2 lit; uniform float thick,heroOn,whole,hush; out vec4 C; out float y; ${SUN}
 void main(){ if(minute<A.w){ gl_Position=vec4(2.); return; } float t=position.x<.5?A.w:B.w, age=minute-t, tip=1.; vec3 p=mix(A.xyz,B.xyz,position.x);
   if(minute<B.w&&position.x>.5){ tip=.12; p=mix(A.xyz,B.xyz,(minute-A.w)/(B.w-A.w)); age=0.; }
   mat4 m=projectionMatrix*viewMatrix; vec4 a=m*vec4(A.xyz,1.),b=m*vec4(B.xyz,1.),c=m*vec4(p,1.); if(c.w<.2||a.w<.2||b.w<.2){ gl_Position=vec4(2.); return; }
-  float late=step(.5,kind.x), knock=step(1.5,kind.x), me=(abs(kind.y-hero)<.5?heroOn:0.)*late, day=smoothstep(-.1,.12,sunAt(p.x/${KX}+${LON0}.,${LAT0}.-p.z).y);
+  float late=step(.5,kind.x), knock=step(1.5,kind.x), one=abs(kind.y-lit.x)<.5?1.:0., two=abs(kind.y-lit.y)<.5?1.:0., me=max(one,two)*heroOn, day=smoothstep(-.1,.12,sunAt(p.x/${KX}+${LON0}.,${LAT0}.-p.z).y);
   float fresh=exp(-age/(55.*mix(.42,.95,late))), head=exp(-age/3.5);
-  float w=thick*mix(.62,1.,late)*(1.+head*1.3)*mix(.35,1.,max(fresh,whole*late*.8))*clamp(20./c.w,.6,1.6)*tip; w=mix(w,thick*2.3*max(tip,.5),me);
+  float w=thick*mix(.62,1.,late)*(1.+head*1.3)*mix(.35,1.,max(fresh,whole*late*.8))*clamp(20./c.w,.6,1.6)*tip; w=mix(w,thick*(lit.y<0.?2.3:1.5)*max(tip,.5),me);
   vec2 d=normalize((b.xy/b.w-a.xy/a.w)*size+1e-6); c.xy+=vec2(-d.y,d.x)*position.y*(w+.8*tip)/size*c.w;
-  vec3 lamp=late<.5?vec3(1.,.80,.52):mix(vec3(1.,.13,.05),vec3(1.,.36,.07),knock), lit=late<.5?vec3(.95,.95,.93):mix(vec3(1.6,.12,.05),vec3(2.0,.52,.06),knock);
-  float al=fresh*mix(.62,.95,late)+late*.10*exp(-age/500.)+.022*exp(-age/400.); al=mix(al,mix(.055,.62,late),whole); vec3 col=mix(lamp*(.75+head*4.2),lit*(1.+head*1.2),day);
-  al=min(1.,al*mix(1.,mix(.42,1.,late),day))*mix(1.,.36,heroOn*(1.-me)); if(me>0.){ al=mix(al,1.,me); col=mix(col,mix(vec3(2.3,.80,.16),vec3(2.8,.80,.12),day)*(1.+head),me); }
-  C=vec4(col*al,al*mix(.25,.95,day))*exp(-pow(c.w/46.,4.)); y=position.y; gl_Position=c; }`,
+  vec3 lamp=late<.5?vec3(1.,.80,.52):mix(vec3(1.,.13,.05),vec3(1.,.36,.07),knock), sunlit=late<.5?vec3(.95,.95,.93):mix(vec3(1.6,.12,.05),vec3(2.0,.52,.06),knock);
+  float al=fresh*mix(.62,.95,late)+late*.10*exp(-age/500.)+.022*exp(-age/400.); al=mix(al,mix(.055,.62,late),whole); vec3 col=mix(lamp*(.75+head*4.2),sunlit*(1.+head*1.2),day);
+  al=min(1.,al*mix(1.,mix(.42,1.,late),day))*mix(1.,.36,heroOn*(1.-me)); if(me>0.){ al=mix(al,1.,me); vec3 own=late>.5?mix(vec3(2.3,.80,.16),vec3(2.8,.80,.12),day):vec3(1.7,1.55,1.25); if(lit.y>=0.) own=one>.5?vec3(1.9,.62,.12):vec3(1.05,1.0,.86); col=mix(col,own*(1.+head),me); }
+  al*=1.-.86*hush; C=vec4(col*al,al*mix(.25,.95,day))*exp(-pow(c.w/46.,4.)); y=position.y; gl_Position=c; }`,
   fragmentShader: 'precision highp float; in vec4 C; in float y; void main(){ gl_FragColor=C*(1.-smoothstep(.25,1.,abs(y))); }' };
+
+/** Time lost, standing on the land: what began at this airport below, what arrived with its aircraft above. */
+export const COLUMN = { vertexShader: /* glsl */`in vec4 at; in vec2 part; uniform vec2 size; uniform float thick,rise; out vec2 q; out float cut;
+void main(){ float h=part.x*rise; mat4 m=projectionMatrix*viewMatrix; vec4 a=m*vec4(at.xyz,1.), b=m*vec4(at.xyz+vec3(0.,h,0.),1.), c=mix(a,b,position.x); c.x+=position.y*thick*clamp(230./c.w,5.,15.)/size.x*c.w; q=vec2(position.x,position.y); cut=part.y; gl_Position=c; }`,
+  fragmentShader: /* glsl */`precision highp float; in vec2 q; in float cut; uniform float rise; void main(){ float e=1.-smoothstep(.34,.42,abs(q.y)), g=exp(-q.y*q.y*6.)*.30; vec3 c=q.x<cut?vec3(1.9,.20,.07):vec3(2.1,.66,.13); float a=(e*.96+g)*smoothstep(0.,.05,rise); gl_FragColor=vec4(c*a*(.55+.35*q.x),a*.94); }` };
 
 /** An aircraft that should have left and has not. */
 export const WAITING = { vertexShader: 'in vec4 at; uniform vec2 size; uniform float thick; out vec2 q; out float k; void main(){ q=vec2(position.x*2.-1.,position.y); k=at.w; vec4 c=projectionMatrix*viewMatrix*vec4(at.xyz,1.); c.xy+=q*thick*4.6*clamp(16./c.w,.7,2.4)/size*c.w; gl_Position=c; }',

@@ -10,28 +10,37 @@ export const onMap = (a: Airport) => a.lon > MAP.west + 2 && a.lon < MAP.east - 
 export interface Late { off: number; direct: boolean }
 export interface Wait { airport: number; from: number; to: number; direct: boolean }
 export interface Leg { plane: number; flight: number }
+export interface Chain { line: number; tail: string; legs: Leg[] }
+/** Time lost by flights leaving one airport, in minutes. `direct` is the part that began there. */
+export interface Hurt { airport: number; flights: number; late: number; knockOn: number; minutes: number; direct: number }
 export interface Tale {
   day: Day; airports: Airport[]; change: Change; result: Result; flights: number;
   /** Every late departure in order of time, and every aircraft standing still that should have left. */
   lates: Late[]; waits: Wait[]; lateFrom: number[];
-  /** The aircraft the film follows: the one with the most late flights. Empty when no delay travels. */
-  hero: { line: number; tail: string; legs: Leg[] } | null;
+  /** The aircraft the film follows. Someone may choose it, and then all its flights count. Otherwise it is the one with the most late flights. */
+  hero: { line: number; tail: string; legs: Leg[]; chosen: boolean } | null;
+  /** Late flights that share one beginning, longest first, and what every airport lost. */
+  chains: Chain[]; hurts: Hurt[];
 }
 
-export function tellOf(day: Day, airports: Airport[], change: Change, result: Result): Tale {
-  const lates: Late[] = [], waits: Wait[] = [], lateFrom = airports.map(() => 0);
+export function tellOf(day: Day, airports: Airport[], change: Change, result: Result, follow: string | null = null): Tale {
+  const lates: Late[] = [], waits: Wait[] = [], lateFrom = airports.map(() => 0), hurt = airports.map((_, airport): Hurt => ({ airport, flights: 0, late: 0, knockOn: 0, minutes: 0, direct: 0 })), roots = new Map<number, Leg[]>();
   result.outcomes.forEach((list, plane) => list.forEach((o, flight) => {
     const f = day.planes[plane]!.flights[flight]!, direct = o.root === plane * 100 + flight;
-    if (o.late >= LATE) { lates.push({ off: o.off, direct }); lateFrom[f.from]!++; }
+    const h = hurt[f.from]!; h.flights++; h.minutes += o.late; if (direct) h.direct += o.late;
+    if (o.late >= LATE) { lates.push({ off: o.off, direct }); lateFrom[f.from]!++; h.late++; if (!direct) h.knockOn++; (roots.get(o.root) ?? roots.set(o.root, []).get(o.root)!).push({ plane, flight }); }
     if (o.late >= 5) waits.push({ airport: f.from, from: f.off, to: o.off, direct });
   }));
   lates.sort((a, b) => a.off - b.off); waits.sort((a, b) => a.from - b.from);
   let hero: Tale['hero'] = null, most = 1;
-  rotations(day, change.swaps).forEach((legs, line) => {
+  const lines = rotations(day, change.swaps), when = (x: Leg) => result.outcomes[x.plane]![x.flight]!.off, wanted = follow ? day.planes.findIndex(p => p.tail === follow) : -1;
+  if (wanted >= 0 && lines[wanted]!.length) hero = { line: wanted, tail: follow!, legs: lines[wanted]!, chosen: true };
+  else lines.forEach((legs, line) => {
     const late = legs.filter(x => result.outcomes[x.plane]![x.flight]!.late >= LATE);
-    if (late.length > most && legs.every(x => { const f = day.planes[x.plane]!.flights[x.flight]!; return onMap(airports[f.from]!) && onMap(airports[f.to]!); })) { most = late.length; hero = { line, tail: day.planes[line]!.tail, legs: late }; }
+    if (late.length > most && legs.every(x => { const f = day.planes[x.plane]!.flights[x.flight]!; return onMap(airports[f.from]!) && onMap(airports[f.to]!); })) { most = late.length; hero = { line, tail: day.planes[line]!.tail, legs: late, chosen: false }; }
   });
-  return { day, airports, change, result, lates, waits, lateFrom, hero, flights: day.planes.reduce((n, p) => n + p.flights.length, 0) };
+  const chains = [...roots.values()].filter(l => l.length > 1).sort((a, b) => b.length - a.length || result.outcomes[b[0]!.plane]![b[0]!.flight]!.late - result.outcomes[a[0]!.plane]![a[0]!.flight]!.late).slice(0, 5).map(l => { const legs = l.sort((a, b) => when(a) - when(b)), line = result.outcomes[legs[0]!.plane]![legs[0]!.flight]!.flownBy; return { line, tail: day.planes[line]!.tail, legs }; });
+  return { day, airports, change, result, lates, waits, lateFrom, hero, chains, hurts: hurt.filter(h => h.late).sort((a, b) => b.minutes - a.minutes), flights: day.planes.reduce((n, p) => n + p.flights.length, 0) };
 }
 
 /** How many flights have left late by this minute. */
@@ -52,9 +61,19 @@ const n = (x: number) => x.toLocaleString('en-GB');
 export const opening = (t: Tale) => Math.min(...t.change.closures.map(c => c.start), ...t.change.holds.map(h => t.day.planes[h.plane]!.flights[h.flight]!.off), END);
 export const reopening = (t: Tale) => Math.max(...t.change.closures.map(c => c.end), -1);
 
+/** The line under the picture while someone follows an aircraft of their own choice. */
+function following(t: Tale, minute: number): string {
+  const { tail, legs } = t.hero!, city = (i: number) => t.airports[i]!.city; let k = -1; legs.forEach((x, j) => { if (outcomeOf(t, x).off <= minute) k = j; });
+  if (k < 0) return `${tail} waits in ${city(flightOf(t, legs[0]!).from)} for its first flight.`;
+  const f = flightOf(t, legs[k]!), o = outcomeOf(t, legs[k]!), next = legs[k + 1];
+  if (minute <= o.off + f.on - f.off) return `${tail} leaves ${city(f.from)} for ${city(f.to)}, ${o.late ? `${n(o.late)} ${o.late === 1 ? 'minute' : 'minutes'} late` : 'on its own time'}.`;
+  if (!next) return `${tail} has finished its day in ${city(f.to)}.`; const g = flightOf(t, next);
+  return minute > g.off + 5 ? `${tail} is still in ${city(g.from)}. It should have left at ${clock(g.off)}.` : `${tail} is on the ground in ${city(g.from)}.`;
+}
 /** The one line under the picture. */
 export function words(t: Tale, minute: number): string {
   const city = (i: number) => t.airports[i]!.city, { closures, holds } = t.change, first = opening(t), last = reopening(t);
+  if (t.hero?.chosen) return following(t, minute);
   if (!closures.length && !holds.length) return minute >= END - 20 ? `${n(t.flights)} flights, all as they were flown.` : 'This is the day as it was flown. Press an airport to close it.';
   if (minute >= END - 60) return t.result.late ? `${n(t.result.late)} ${t.result.late === 1 ? 'flight' : 'flights'} left late. ${t.result.knockOn ? `${n(t.result.knockOn)} of them only because their own aircraft came in late.` : 'No delay travelled further.'}` : 'Nothing left 15 minutes late or more. The gaps between flights absorbed it.';
   if (minute < first) { if (minute < 170) return 'Before dawn, the first flights leave.'; const next = closures.filter(c => c.start === first).map(c => city(c.airport)); return next.length ? `${list(next)} ${next.length > 1 ? 'are' : 'is'} about to close.` : 'The day begins as it was flown.'; }
@@ -82,6 +101,7 @@ export function summary(t: Tale): string {
 
 /** Minutes of the day per second of film. Slow where something begins, quicker where nothing is being told. */
 export function pace(t: Tale, minute: number): number {
+  if (t.hero?.chosen) { const last = t.hero.legs.at(-1)!, f = flightOf(t, last); return minute > outcomeOf(t, t.hero.legs[0]!).off - 25 && minute < outcomeOf(t, last).off + f.on - f.off + 20 ? 60 : 120; }
   const first = opening(t), last = reopening(t);
   if (!t.change.closures.length && !t.change.holds.length) return 75;
   if (minute < first) return first - minute > 40 ? 90 : 13;
@@ -91,4 +111,4 @@ export function pace(t: Tale, minute: number): number {
   return legAt(t, minute) >= 0 ? 60 : 120;
 }
 /** Where the film starts for this story: a breath before the first thing goes wrong. */
-export const curtain = (t: Tale) => { const first = opening(t); return first >= END ? 60 : Math.max(0, first - 30); };
+export const curtain = (t: Tale) => { if (t.hero?.chosen) return Math.max(0, outcomeOf(t, t.hero.legs[0]!).off - 20); const first = opening(t); return first >= END ? 60 : Math.max(0, first - 30); };
