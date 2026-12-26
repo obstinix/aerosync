@@ -1,17 +1,20 @@
 :root { --cloth: #f4c9bd; --ink: #1d1a4f; --madder: #c80f2e; --deep: #1a0f33; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--cloth); color: var(--ink); font-family: "Ysabeau Variable", serif; font-feature-settings: "lnum", "tnum"; }
+canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -8px; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #type, #stops { position: fixed; inset: 0; pointer-events: none; }
 #type span, #stops span { position: absolute; white-space: nowrap; line-height: 1; }
 #type .city { font-size: 11px; font-weight: 560; transform: translateY(-50%); }
+#type .abroad { font-weight: 420; }
+#type .here { font-size: 15px; font-weight: 700; background: var(--cloth); padding: 3px 0 4px 10px; box-shadow: 0 0 0 3px var(--cloth); }
 #type .big { font-size: 15px; font-weight: 640; }
 #type .hour { font-size: 12px; font-weight: 520; transform: translateX(-50%); }
 #type .void { color: var(--cloth); font-size: 13px; font-weight: 560; transform: translate(-50%, -50%); text-align: center; line-height: 1.25; }
 header { position: fixed; left: 28px; top: 20px; font-size: 13px; line-height: 1.35; display: flex; gap: 28px; pointer-events: none; }
 header b { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
-#tale { position: fixed; left: 28px; bottom: 24px; font-size: clamp(28px, 3.9vw, 58px); font-weight: 300; line-height: 1; letter-spacing: -.022em; pointer-events: none; }
-#tale strong { font-weight: 300; color: var(--madder); }
+#tale { position: fixed; left: 28px; bottom: 24px; font-size: clamp(30px, 5.3vw, 88px); font-weight: 250; line-height: 1; letter-spacing: -.03em; pointer-events: none; }
+#tale strong { font-weight: 250; color: var(--madder); }
 #hint { position: fixed; right: 28px; bottom: 28px; width: 250px; font-size: 13.5px; line-height: 1.35; font-weight: 480; pointer-events: none; }
 #stops span { font-size: 14.5px; font-weight: 640; padding: 1px 4px 3px; color: var(--ink); background: var(--cloth); transform: translate(-50%, -140%); }
 #stops span.late { color: #9d0722; }
@@ -19,7 +22,7 @@ header b { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -.
 @media (max-width: 700px) {
   header { left: 16px; top: 14px; right: 16px; justify-content: space-between; font-size: 12px; }
   header p { text-align: right; }
-  #tale { left: 16px; bottom: 16px; right: 16px; font-size: 31px; }
+  #tale { left: 16px; bottom: 18px; right: 16px; font-size: 38px; text-wrap: balance; }
   #hint { display: none; }
   #type .void { font-size: 11.5px; }
   #stops span { font-size: 12.5px; }
