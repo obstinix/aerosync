@@ -1,0 +1,11 @@
+:root { --y: #ffc400; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #1d1b17; color: var(--y); font: 600 15px/1 "Archivo Variable", sans-serif; font-stretch: 100%; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; outline: none; touch-action: none; }
+header, footer { position: fixed; left: 24px; right: 24px; display: flex; pointer-events: none; }
+header { top: 13px; justify-content: space-between; } header b { font-weight: 800; font-size: 19px; font-stretch: 112%; letter-spacing: -.02em; }
+footer { bottom: 13px; gap: 34px; } footer i { display: inline-block; width: 12px; height: 12px; margin-right: 9px; vertical-align: -1px; }
+.y { background: var(--y); } .r { background: #d8210f; } .k { background: #0b0a08; box-shadow: 0 0 0 1px #6a6353; }
+#hours span { position: fixed; left: 24px; font-size: 13px; font-weight: 700; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+#say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 700px) { header, footer { left: 14px; right: 14px; } footer { font-size: 11px; gap: 12px; justify-content: space-between; bottom: 12px; } footer i { width: 9px; height: 9px; margin-right: 5px; } #hours span { left: 12px; font-size: 10px; } header { font-size: 13px; } }
