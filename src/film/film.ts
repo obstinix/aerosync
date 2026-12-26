@@ -74,7 +74,8 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
       columns.geometry.dispose(); const c = strip(); c.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); c.setAttribute('part', new THREE.InstancedBufferAttribute(part, 2)); c.instanceCount = list.length; columns.geometry = c;
     },
     size(w, h) {
-      const r = Math.min(devicePixelRatio, q.sharp); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r * q.bloom, h * r * q.bloom);
+      // During development, the recorder may ask for every pixel of a 4K picture.
+      const r = Math.min(devicePixelRatio, (import.meta.env.DEV && (globalThis as { __sharp?: number }).__sharp) || q.sharp); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r * q.bloom, h * r * q.bloom);
       size.value.set(w * r / 2, h * r / 2); thick.value = r; camera.aspect = w / h;
     },
     draw(m) {

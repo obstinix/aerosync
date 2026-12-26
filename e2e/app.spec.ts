@@ -17,6 +17,14 @@ test('the first visit shows a worked example', async ({ page }) => {
   await ready(page); expect(address(page)).toBe('#/?day=2026-12-16&close=DEL.90.270');
 });
 
+test('the picture is drawn at least as finely as the screen shows it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('./');
+  await ready(page); const drawn = () => page.locator('.picture canvas').evaluateAll(list => list.map(c => [(c as HTMLCanvasElement).width, c.clientWidth])); await expect.poll(drawn).toEqual([[1280, 1280]]);
+  // Machines without a graphics chip begin with the still picture, and are far too slow for the others.
+  await page.getByRole('button', { name: 'How it works' }).click(); const still = await page.getByRole('radio', { name: /Still/ }).isChecked(); await page.keyboard.press('Escape');
+  for (const quality of still ? [] : ['Full', 'Light', 'Still']) { await page.getByRole('button', { name: 'How it works' }).click(); await page.getByRole('radio', { name: new RegExp(quality) }).click(); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await expect.poll(drawn).toEqual([[1280, 1280]]); }
+});
+
 test('changing the hours changes the day, and the address brings it back', async ({ page }) => {
   await page.goto('./'); await ready(page); const end = page.getByRole('slider', { name: 'Delhi opens again' }); await expect(end).toHaveAttribute('aria-valuetext', '08:30');
   await end.focus(); await page.keyboard.press('PageUp'); await expect(end).toHaveAttribute('aria-valuetext', '09:30'); await expect(result(page)).not.toContainText('269'); const said = await result(page).textContent(), link = page.url();
