@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.ts\"",
     "e2e": "playwright test",
-    "backtest": "node scripts/backtest.ts"
+    "backtest": "node scripts/backtest.ts",
+    "study": "node scripts/study.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

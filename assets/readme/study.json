@@ -1,0 +1,571 @@
+{
+ "length": [
+  {
+   "minutes": 30,
+   "late": 8.7,
+   "direct": 7.7,
+   "knockOn": 1,
+   "hours": 4.2,
+   "low": 6,
+   "high": 10
+  },
+  {
+   "minutes": 60,
+   "late": 38.8,
+   "direct": 27.2,
+   "knockOn": 11.7,
+   "hours": 24.3,
+   "low": 31,
+   "high": 44
+  },
+  {
+   "minutes": 90,
+   "late": 77.7,
+   "direct": 39.3,
+   "knockOn": 38.3,
+   "hours": 71.9,
+   "low": 70,
+   "high": 91
+  },
+  {
+   "minutes": 120,
+   "late": 143.2,
+   "direct": 57,
+   "knockOn": 86.2,
+   "hours": 180.3,
+   "low": 130,
+   "high": 161
+  },
+  {
+   "minutes": 150,
+   "late": 216.2,
+   "direct": 77.3,
+   "knockOn": 138.8,
+   "hours": 365.7,
+   "low": 185,
+   "high": 242
+  },
+  {
+   "minutes": 180,
+   "late": 291,
+   "direct": 94,
+   "knockOn": 197,
+   "hours": 573.7,
+   "low": 269,
+   "high": 317
+  },
+  {
+   "minutes": 210,
+   "late": 361.3,
+   "direct": 109.8,
+   "knockOn": 251.5,
+   "hours": 832.1,
+   "low": 339,
+   "high": 390
+  },
+  {
+   "minutes": 240,
+   "late": 426.8,
+   "direct": 118.5,
+   "knockOn": 308.3,
+   "hours": 1129.6,
+   "low": 390,
+   "high": 460
+  },
+  {
+   "minutes": 270,
+   "late": 480.5,
+   "direct": 125.3,
+   "knockOn": 355.2,
+   "hours": 1443.3,
+   "low": 431,
+   "high": 525
+  },
+  {
+   "minutes": 300,
+   "late": 528.2,
+   "direct": 132.3,
+   "knockOn": 395.8,
+   "hours": 1770.2,
+   "low": 473,
+   "high": 565
+  },
+  {
+   "minutes": 330,
+   "late": 572.3,
+   "direct": 140.2,
+   "knockOn": 432.2,
+   "hours": 2129.6,
+   "low": 512,
+   "high": 613
+  },
+  {
+   "minutes": 360,
+   "late": 613.2,
+   "direct": 147.2,
+   "knockOn": 466,
+   "hours": 2539.4,
+   "low": 545,
+   "high": 648
+  }
+ ],
+ "hour": [
+  {
+   "start": 0,
+   "late": 155.7,
+   "direct": 60,
+   "knockOn": 95.7,
+   "hours": 205.7,
+   "low": 142,
+   "high": 175
+  },
+  {
+   "start": 60,
+   "late": 266.2,
+   "direct": 88.3,
+   "knockOn": 177.8,
+   "hours": 515.1,
+   "low": 233,
+   "high": 300
+  },
+  {
+   "start": 120,
+   "late": 291.7,
+   "direct": 95.7,
+   "knockOn": 196,
+   "hours": 577.8,
+   "low": 268,
+   "high": 310
+  },
+  {
+   "start": 180,
+   "late": 305.2,
+   "direct": 90.3,
+   "knockOn": 214.8,
+   "hours": 658.9,
+   "low": 267,
+   "high": 335
+  },
+  {
+   "start": 240,
+   "late": 287.2,
+   "direct": 86.2,
+   "knockOn": 201,
+   "hours": 599.7,
+   "low": 235,
+   "high": 335
+  },
+  {
+   "start": 300,
+   "late": 301,
+   "direct": 91,
+   "knockOn": 210,
+   "hours": 636.8,
+   "low": 220,
+   "high": 329
+  },
+  {
+   "start": 360,
+   "late": 307.2,
+   "direct": 96.2,
+   "knockOn": 211,
+   "hours": 698.6,
+   "low": 211,
+   "high": 354
+  },
+  {
+   "start": 420,
+   "late": 306.7,
+   "direct": 102.2,
+   "knockOn": 204.5,
+   "hours": 721.9,
+   "low": 202,
+   "high": 362
+  },
+  {
+   "start": 480,
+   "late": 297.8,
+   "direct": 100.5,
+   "knockOn": 197.3,
+   "hours": 728.6,
+   "low": 218,
+   "high": 339
+  },
+  {
+   "start": 540,
+   "late": 275.8,
+   "direct": 95.3,
+   "knockOn": 180.5,
+   "hours": 690.1,
+   "low": 209,
+   "high": 300
+  },
+  {
+   "start": 600,
+   "late": 262,
+   "direct": 98.7,
+   "knockOn": 163.3,
+   "hours": 649.2,
+   "low": 204,
+   "high": 290
+  },
+  {
+   "start": 660,
+   "late": 264.8,
+   "direct": 104.8,
+   "knockOn": 160,
+   "hours": 705.2,
+   "low": 194,
+   "high": 286
+  },
+  {
+   "start": 720,
+   "late": 254.8,
+   "direct": 108.5,
+   "knockOn": 146.3,
+   "hours": 676.8,
+   "low": 209,
+   "high": 277
+  },
+  {
+   "start": 780,
+   "late": 241.8,
+   "direct": 109.8,
+   "knockOn": 132,
+   "hours": 660.5,
+   "low": 191,
+   "high": 270
+  },
+  {
+   "start": 840,
+   "late": 208.5,
+   "direct": 102.2,
+   "knockOn": 106.3,
+   "hours": 571.1,
+   "low": 172,
+   "high": 239
+  },
+  {
+   "start": 900,
+   "late": 180,
+   "direct": 98.7,
+   "knockOn": 81.3,
+   "hours": 488.9,
+   "low": 142,
+   "high": 203
+  },
+  {
+   "start": 960,
+   "late": 149.5,
+   "direct": 94.3,
+   "knockOn": 55.2,
+   "hours": 395.3,
+   "low": 116,
+   "high": 166
+  },
+  {
+   "start": 1020,
+   "late": 127.2,
+   "direct": 95,
+   "knockOn": 32.2,
+   "hours": 335,
+   "low": 96,
+   "high": 144
+  },
+  {
+   "start": 1080,
+   "late": 111,
+   "direct": 91.5,
+   "knockOn": 19.5,
+   "hours": 268.7,
+   "low": 94,
+   "high": 126
+  }
+ ],
+ "airports": [
+  {
+   "code": "DEL",
+   "city": "Delhi",
+   "flights": 841,
+   "late": 291,
+   "direct": 94,
+   "knockOn": 197,
+   "hours": 573.7,
+   "low": 269,
+   "high": 317
+  },
+  {
+   "code": "BLR",
+   "city": "Bengaluru",
+   "flights": 629,
+   "late": 262.7,
+   "direct": 75.5,
+   "knockOn": 187.2,
+   "hours": 457.5,
+   "low": 250,
+   "high": 277
+  },
+  {
+   "code": "BOM",
+   "city": "Mumbai",
+   "flights": 625,
+   "late": 249.8,
+   "direct": 70.3,
+   "knockOn": 179.5,
+   "hours": 522.9,
+   "low": 216,
+   "high": 274
+  },
+  {
+   "code": "HYD",
+   "city": "Hyderabad",
+   "flights": 375,
+   "late": 144,
+   "direct": 41.3,
+   "knockOn": 102.7,
+   "hours": 208.9,
+   "low": 101,
+   "high": 168
+  },
+  {
+   "code": "MAA",
+   "city": "Chennai",
+   "flights": 294,
+   "late": 109.3,
+   "direct": 28.5,
+   "knockOn": 80.8,
+   "hours": 170.7,
+   "low": 99,
+   "high": 115
+  },
+  {
+   "code": "CCU",
+   "city": "Kolkata",
+   "flights": 275,
+   "late": 87.7,
+   "direct": 28.3,
+   "knockOn": 59.3,
+   "hours": 130.3,
+   "low": 44,
+   "high": 140
+  },
+  {
+   "code": "PNQ",
+   "city": "Pune",
+   "flights": 174,
+   "late": 66.3,
+   "direct": 18.5,
+   "knockOn": 47.8,
+   "hours": 107,
+   "low": 50,
+   "high": 85
+  },
+  {
+   "code": "COK",
+   "city": "Kochi",
+   "flights": 136,
+   "late": 22.3,
+   "direct": 9.7,
+   "knockOn": 12.7,
+   "hours": 30.1,
+   "low": 14,
+   "high": 31
+  },
+  {
+   "code": "AMD",
+   "city": "Ahmedabad",
+   "flights": 115,
+   "late": 39.5,
+   "direct": 15.7,
+   "knockOn": 23.8,
+   "hours": 58.3,
+   "low": 30,
+   "high": 50
+  },
+  {
+   "code": "NMI",
+   "city": "Navi Mumbai",
+   "flights": 109,
+   "late": 47.5,
+   "direct": 14,
+   "knockOn": 33.5,
+   "hours": 59.5,
+   "low": 38,
+   "high": 60
+  },
+  {
+   "code": "GOI",
+   "city": "Goa (Dabolim)",
+   "flights": 82,
+   "late": 18.5,
+   "direct": 5.2,
+   "knockOn": 13.3,
+   "hours": 26.3,
+   "low": 12,
+   "high": 24
+  },
+  {
+   "code": "LKO",
+   "city": "Lucknow",
+   "flights": 80,
+   "late": 16.8,
+   "direct": 6.7,
+   "knockOn": 10.2,
+   "hours": 20,
+   "low": 6,
+   "high": 29
+  }
+ ],
+ "fade": [
+  {
+   "hop": 0,
+   "chains": 564,
+   "left": 100
+  },
+  {
+   "hop": 1,
+   "chains": 554,
+   "left": 63
+  },
+  {
+   "hop": 2,
+   "chains": 519,
+   "left": 36
+  },
+  {
+   "hop": 3,
+   "chains": 476,
+   "left": 25
+  },
+  {
+   "hop": 4,
+   "chains": 337,
+   "left": 16
+  },
+  {
+   "hop": 5,
+   "chains": 217,
+   "left": 14
+  },
+  {
+   "hop": 6,
+   "chains": 75,
+   "left": 12
+  }
+ ],
+ "chains": {
+  "count": 564,
+  "none": 135,
+  "mean": 2.1,
+  "most": 8,
+  "spread": [
+   135,
+   129,
+   76,
+   100,
+   53,
+   48,
+   14,
+   7,
+   2
+  ]
+ },
+ "room": {
+  "turnarounds": 6391,
+  "median": 26,
+  "quarter": 11,
+  "threeQuarters": 45,
+  "under15": 30.1
+ },
+ "assumptions": [
+  {
+   "name": "As published",
+   "late": 291,
+   "direct": 94,
+   "knockOn": 197,
+   "hours": 573.7,
+   "low": 269,
+   "high": 317
+  },
+  {
+   "name": "Turnarounds 10 minutes shorter",
+   "late": 263.5,
+   "direct": 94,
+   "knockOn": 169.5,
+   "hours": 508.5,
+   "low": 246,
+   "high": 287
+  },
+  {
+   "name": "Turnarounds 10 minutes longer",
+   "late": 318.3,
+   "direct": 94,
+   "knockOn": 224.3,
+   "hours": 646.5,
+   "low": 299,
+   "high": 347
+  },
+  {
+   "name": "Slots without a limit",
+   "late": 212.5,
+   "direct": 90.2,
+   "knockOn": 122.3,
+   "hours": 278.3,
+   "low": 196,
+   "high": 233
+  },
+  {
+   "name": "A quarter fewer slots",
+   "late": 321.8,
+   "direct": 94.3,
+   "knockOn": 227.5,
+   "hours": 740.3,
+   "low": 305,
+   "high": 348
+  }
+ ],
+ "swaps": [
+  {
+   "day": "2026-12-15",
+   "swaps": 8,
+   "late": 298,
+   "lateAfter": 266,
+   "saved": 14.6
+  },
+  {
+   "day": "2026-12-16",
+   "swaps": 8,
+   "late": 269,
+   "lateAfter": 245,
+   "saved": 12.2
+  },
+  {
+   "day": "2026-12-17",
+   "swaps": 8,
+   "late": 302,
+   "lateAfter": 278,
+   "saved": 13.1
+  },
+  {
+   "day": "2026-12-18",
+   "swaps": 8,
+   "late": 282,
+   "lateAfter": 257,
+   "saved": 13.2
+  },
+  {
+   "day": "2026-12-19",
+   "swaps": 8,
+   "late": 317,
+   "lateAfter": 303,
+   "saved": 9.8
+  },
+  {
+   "day": "2026-12-20",
+   "swaps": 8,
+   "late": 278,
+   "lateAfter": 255,
+   "saved": 11.4
+  }
+ ]
+}
