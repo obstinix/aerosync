@@ -71,23 +71,56 @@ test('nonsense in the address is survived', async ({ page }) => {
 
 test('without WebGL the still picture tells the same story', async ({ page }) => {
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : (get as Function).call(this, kind, ...rest); } as typeof get; });
-  await page.goto('./'); await ready(page); await expect(result(page)).toContainText('269'); await page.getByRole('button', { name: 'About' }).click(); await expect(page.getByRole('radio', { name: /Still/ })).toBeChecked();
+  await page.goto('./'); await ready(page); await expect(result(page)).toContainText('269'); await page.getByRole('button', { name: 'How it works' }).click(); await expect(page.getByRole('radio', { name: /Still/ })).toBeChecked();
 });
 
 test('with reduced motion the film waits to be started', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('./'); await ready(page); await expect(page.getByRole('button', { name: 'Play' })).toBeVisible(); await expect(page.locator('.clock time')).toHaveText('08:22'); await page.waitForTimeout(700); await expect(page.locator('.clock time')).toHaveText('08:22');
 });
 
-for (const [width, height] of [[320, 640], [390, 844], [844, 390], [768, 1024], [1280, 800]] as const) test(`everything fits and is accessible at ${width} by ${height}`, async ({ page }) => {
+for (const [width, height] of [[320, 640], [390, 844], [844, 390], [820, 1180], [1280, 800]] as const) test(`everything fits and is accessible at ${width} by ${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height }); await page.goto('./'); await ready(page); await page.getByRole('button', { name: 'Pause' }).click(); await page.waitForTimeout(1300);
   const check = async (where: string) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(width);
     await page.evaluate(axe); const bad = await page.evaluate(async () => (await (window as unknown as { axe: { run: (o: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run({ rules: { 'color-contrast': { enabled: true } } })).violations.map(v => `${v.id}: ${v.nodes[0]!.html.slice(0, 120)}`)); expect(bad, where).toEqual([]);
   };
-  await check('film'); const nav = page.getByRole('navigation', { name: 'Film' }).getByRole('button'); for (const b of await nav.all()) { const r = (await b.boundingBox())!; expect([r.x >= 0, r.x + r.width <= width, r.y >= 0, r.y + r.height <= height], await b.innerText()).toEqual([true, true, true, true]); }
-  await nav.nth(1).click(); await page.waitForTimeout(600); await check('airports'); await page.keyboard.press('Escape'); await nav.last().click(); await page.waitForTimeout(600); await check('about');
+  await check('film'); const nav = page.getByRole('navigation', { name: 'Film' }).getByRole('button'); for (const b of await nav.all()) { if (!await b.isVisible()) continue; const r = (await b.boundingBox())!; expect([r.x >= 0, r.x + r.width <= width, r.y >= 0, r.y + r.height <= height], await b.innerText()).toEqual([true, true, true, true]); }
+  const press = async (name: RegExp) => { await page.getByRole('navigation', { name: 'Film' }).getByRole('button', { name }).click(); await page.waitForTimeout(700); };
+  await press(/Close an airport|Airports/); await check('airports'); await page.keyboard.press('Escape'); await press(/^Aircraft$/); await check('aircraft'); await page.getByRole('list', { name: 'Aircraft' }).getByRole('button').first().click(); await check('flights'); await page.getByRole('button', { name: 'Follow it in the film' }).click(); await page.waitForTimeout(500); await check('following');
+  await press(/What it did|Result/); for (const name of ['Worst hit', 'Longest chains', 'Swaps that help']) { await chapter(page, name); await page.waitForTimeout(500); await check(name); } await press(/What it did|Result/);
+  if (await page.getByRole('button', { name: 'More' }).isVisible()) { await press(/More/); await check('more'); await page.getByRole('button', { name: 'How it works' }).click(); } else await press(/How it works/); await page.waitForTimeout(600); await check('how');
 });
 
-// These two features come back in the next step of the redesign, as parts of the film.
-test.fixme('swaps are found, and can be switched off', () => {});
-test.fixme('a single flight can be held', () => {});
+const chapter = (page: Page, name: string) => page.getByRole('navigation', { name: 'What it did' }).getByRole('button', { name }).click();
+
+test('swaps are found, and can be switched on and off', async ({ page }) => {
+  await page.goto('./'); await ready(page); await page.getByRole('button', { name: 'What it did' }).click(); await chapter(page, 'Swaps that help');
+  const without = page.getByRole('button', { name: /late without swaps/ }), swapped = page.getByRole('button', { name: /late with \d+ swap/ }); await expect(without).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 }); await expect(without).toContainText('269');
+  const fewer = Number((await swapped.innerText()).match(/\d+/)![0]); expect(fewer).toBeLessThan(269); await swapped.click(); await expect(result(page)).toContainText(`${fewer} flights leave late`);
+  await without.click(); await expect(result(page)).toContainText('269 flights leave late');
+});
+
+test('a single flight can be held in the list, and released', async ({ page }) => {
+  await page.goto('./#/?day=2026-12-16'); await ready(page); await page.getByRole('button', { name: 'Aircraft', exact: true }).click(); await page.keyboard.type('VT-ICB'); await page.getByRole('list', { name: 'Aircraft' }).getByRole('button').click();
+  const more = page.getByRole('button', { name: 'Hold IGO2164 15 minutes longer' }); for (let i = 0; i < 4; i++) await more.click(); await expect(result(page)).toContainText('1 flight held. 6 flights leave late: 1 held directly, 5 because their aircraft came in late.'); expect(address(page)).toBe('#/?day=2026-12-16&hold=VT-ICB.0.60');
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Hold IGO2164 15 minutes less' }).click(); await expect(result(page)).toContainText('Nothing is closed'); expect(address(page)).toBe('#/?day=2026-12-16');
+});
+
+test('an aircraft can be followed, its flights dragged on the day line, and the link keeps both', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 }); await page.goto('./#/?day=2026-12-16'); await ready(page); await page.getByRole('button', { name: 'Aircraft', exact: true }).click(); await page.keyboard.type('VT-ICB'); await page.getByRole('list', { name: 'Aircraft' }).getByRole('button').click(); await page.getByRole('button', { name: 'Follow it in the film' }).click();
+  await expect(page.locator('.line')).toContainText('VT-ICB'); const flight = page.getByRole('slider', { name: 'Hold IGO2164, Delhi to Jaipur' }), b = (await flight.locator('line').last().boundingBox())!; await page.mouse.move(b.x + b.width / 2, b.y); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 60, b.y, { steps: 6 }); await page.mouse.up();
+  await expect(flight).toHaveAttribute('aria-valuetext', /^held /); await expect(result(page)).toContainText('1 flight held'); const link = page.url(), said = await result(page).textContent(); expect(address(page)).toMatch(/hold=VT-ICB\.0\.\d+&follow=VT-ICB$/);
+  await page.goto('about:blank'); await page.goto(link); await expect(result(page)).toHaveText(said!); await expect(page.locator('.tracked')).toContainText('VT-ICB'); await page.getByRole('button', { name: 'Stop following' }).click(); await expect(page.locator('.tracked')).toHaveCount(0);
+});
+
+test('the result shows the worst hit airports and the longest chains, then the film goes on', async ({ page }) => {
+  await page.goto('./'); await ready(page); await page.getByRole('button', { name: 'Pause' }).click(); const before = await page.locator('.clock time').textContent(); await page.getByRole('button', { name: 'What it did' }).click(); const told = page.getByRole('complementary', { name: 'What it did' });
+  await expect(told.getByRole('listitem').first()).toContainText('Delhi'); await expect(told.getByRole('listitem').first()).toContainText('129 of 445 departures late, 58 because of their aircraft');
+  await chapter(page, 'Longest chains'); await expect(told.getByRole('listitem').first()).toContainText('8 late'); await expect(told).toContainText('Begins with IGO2164 in Delhi, 1 h 51 min late.'); await page.keyboard.press('Escape'); await expect(told).toHaveCount(0); await expect(page.locator('.clock time')).toHaveText(before!);
+  await page.getByRole('button', { name: 'What it did' }).click(); await expect(page.locator('.clock time')).toHaveText('05:00'); await page.getByRole('button', { name: 'Play', exact: true }).click(); await expect(told).toHaveCount(0); await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('How it works lets you delay a real aircraft, and names its sources', async ({ page }) => {
+  await page.goto('./#/about?day=2026-12-16'); const how = page.getByRole('dialog', { name: 'How it works' }); await expect(how).toContainText('Held for 1 h, 6 of its 8 flights leave late'); await how.getByRole('slider').first().focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft'); await expect(how).toContainText('Nothing is held, so it flies as it did.');
+  await expect(how).toContainText('13.8 min'); await expect(how.getByRole('link', { name: 'adsb.lol' })).toBeVisible(); await expect(how.getByRole('link', { name: 'Open Database License' })).toBeVisible(); await expect(how).toContainText('is not for planning real flights');
+});
