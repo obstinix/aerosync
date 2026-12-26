@@ -11,7 +11,7 @@ export interface Sight { minute: number; near: number; project: (lon: number, la
 /** Runs the film: time, camera and light. It knows nothing about the page, which it calls once for every frame it draws. */
 export class Player {
   minute = 60; playing = false; tale: Tale | null = null; screen: Screen | null = null;
-  private near = 0; private hero = 0; private whole = 0; private rise = 0; private aside = 0; private shown: Show | null = null; private kept: number | null = null; private lit: [number, number] = [-1, -1]; private dark: number[] = []; private focus = { x: 0, z: 0, spread: 0 }; private orbit: Orbit = { ...LEVEL }; private goal: Orbit = { ...LEVEL };
+  private near = 0; private hero = 0; private whole = 0; private rise = 0; private aside = 0; private shown: Show | null = null; private kept: number | null = null; private lit: [number, number] = [-1, -1]; private swing = 0; private after = false; private dark: number[] = []; private focus = { x: 0, z: 0, spread: 0 }; private orbit: Orbit = { ...LEVEL }; private goal: Orbit = { ...LEVEL };
   private w = 1; private h = 1; private last = 0; private frame = 0; private drawn = ''; private meter = ready('full'); private odd = false;
   private paint: (s: Sight) => void; private changed: (playing: boolean) => void; private slower: (q: Quality) => void; private calm: boolean;
   constructor(paint: (s: Sight) => void, changed: (playing: boolean) => void, slower: (q: Quality) => void, calm: boolean) { this.paint = paint; this.changed = changed; this.slower = slower; this.calm = calm; this.frame = requestAnimationFrame(this.tick); }
@@ -19,6 +19,7 @@ export class Player {
   show(screen: Screen, quality: Quality, chosen: boolean) { this.screen = screen; if (this.meter.quality !== quality || chosen) this.meter = ready(quality); if (chosen) this.meter.done = true; screen.size(this.w, this.h); if (this.tale) screen.tell(this.tale); this.drawn = ''; }
   /** A new story. The film goes back to just before the first thing goes wrong, unless someone is still shaping it. */
   tell(tale: Tale, restart: boolean) {
+    this.swing = 0; this.after = false;
     this.tale = tale; const spots = tale.change.closures.map(c => tale.airports[c.airport]!).map(a => place(a.lon, a.lat));
     if (spots.length) { const x = spots.reduce((s, p) => s + p[0], 0) / spots.length, z = spots.reduce((s, p) => s + p[1], 0) / spots.length; this.focus = { x, z, spread: Math.max(...spots.map(p => Math.hypot(p[0] - x, p[1] - z))) }; }
     this.dark = tale.change.closures.map((_, i) => this.dark[i] ?? 0); this.screen?.tell(tale); this.drawn = '';
@@ -31,7 +32,11 @@ export class Player {
   }
   size(w: number, h: number) { if (w < 1 || h < 1) return; this.w = w; this.h = h; this.screen?.size(w, h); this.drawn = ''; }
   play(on: boolean) { if (on && this.minute >= END) { this.minute = this.tale ? curtain(this.tale) : 0; this.whole = 0; } if (on !== this.playing) { this.playing = on; this.changed(on); } }
-  seek(minute: number) { this.play(false); this.minute = clamp(minute, 0, END); }
+  seek(minute: number) { this.swing = 0; this.after = false; this.play(false); this.minute = clamp(minute, 0, END); }
+  /** Winds the day by hand. When the hand is let go it may run on for a moment, and a film that was playing goes on. */
+  wind(by: number) { this.swing = 0; if (this.playing) { this.play(false); this.after = true; } this.minute = clamp(this.minute + by, 0, END); }
+  loose(speed: number) { this.swing = this.calm || Math.abs(speed) < 12 ? 0 : clamp(speed, -900, 900); if (!this.swing) this.settle(); }
+  private settle() { this.swing = 0; if (this.after) { this.after = false; if (this.minute < END) this.play(true); } }
   turn(dx: number, dy: number) { this.goal.turn = clamp(this.goal.turn - dx * 0.0042, -1.15, 1.15); this.goal.tilt = clamp(this.goal.tilt + dy * 0.003, -0.22, 0.75); }
   zoom(by: number) { this.goal.zoom = clamp(this.goal.zoom * by, 0.42, 1.12); }
   level() { this.goal = { ...LEVEL }; }
@@ -47,6 +52,7 @@ export class Player {
     const gap = this.last ? ms - this.last : 16, dt = Math.min(0.05, gap / 1000); this.last = ms;
     const t = this.tale; if (!t || !this.screen) return;
     if (this.playing && gap < 400 && !document.hidden) { const m = step(this.meter, gap); if (m.quality !== this.meter.quality) { this.meter = m; this.slower(m.quality); return; } this.meter = m; }
+    if (this.swing) { this.minute = clamp(this.minute + this.swing * dt, 0, END); this.swing *= Math.exp(-2.1 * dt); if (Math.abs(this.swing) < 7 || this.minute <= 0 || this.minute >= END) this.settle(); }
     if (this.playing) { this.minute = Math.min(END, this.minute + pace(t, this.minute) * dt); if (this.minute >= END) this.play(false); }
     const rate = this.calm ? 1e3 : 1, m = this.minute, s_ = this.shown, shut = !s_ && !t.hero?.chosen && t.change.closures.length > 0 && m > opening(t) - 20 && m < reopening(t) + 15;
     this.near = approach(this.near, shut ? 1 : 0, 1.1 * rate, dt); if (s_ ? s_.lit[0] >= 0 : legAt(t, m) >= 0) this.lit = s_ ? s_.lit : [t.hero!.line, -1];

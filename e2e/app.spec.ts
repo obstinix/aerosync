@@ -51,6 +51,14 @@ test('the day plays, pauses and can be moved', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
 });
 
+test('spinning the hand of the watch winds the day, and a flick runs on', async ({ page }) => {
+  await page.goto('./'); await ready(page); await page.getByRole('button', { name: 'Pause' }).click(); await page.waitForTimeout(700); const watch = page.getByRole('slider', { name: /^Watch/ }), now = async () => Number(await watch.getAttribute('aria-valuenow'));
+  await watch.focus(); const first = await now(); await page.keyboard.press('PageUp'); await expect.poll(now).toBe(first + 60); await page.keyboard.press('ArrowLeft'); await expect.poll(now).toBe(first + 55);
+  const b = (await watch.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2, r = b.width * 0.36, angle = ((first + 55 + 240) % 60) / 60 * Math.PI * 2, to = (a: number) => page.mouse.move(x + Math.sin(a) * r, y - Math.cos(a) * r);
+  await to(angle); await page.mouse.down(); for (let i = 1; i <= 24; i++) await to(angle + i / 24 * Math.PI * 2); await expect.poll(now).toBeGreaterThan(first + 112); expect(await now()).toBeLessThan(first + 118); await page.waitForTimeout(200); await page.mouse.up(); await page.waitForTimeout(400); const rest = await now(); expect(rest).toBeLessThan(first + 118);
+  await to(angle); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await to(angle - i * 0.4); await page.waitForTimeout(12); } await page.mouse.up(); const loose = await now(); await expect.poll(now).toBeLessThan(loose - 5); await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
 test('another day can be chosen, and the closed airports stay closed', async ({ page }) => {
   await page.goto('./'); await page.getByRole('button', { name: 'Wednesday, 16 December 2026' }).click(); await page.getByRole('button', { name: /18.*Friday/ }).click();
   await expect(page.getByRole('button', { name: 'Friday, 18 December 2026' })).toBeVisible(); await expect(result(page)).toContainText('Delhi closed'); expect(address(page)).toBe('#/?day=2026-12-18&close=DEL.90.270');

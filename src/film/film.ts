@@ -53,6 +53,8 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
   const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 600), target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.samples }), composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 1); composer.addPass(bloom); composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, ...GRADE }));
 
+  // Every effect is made ready now, behind the opening, so that none has to be made in the middle of the film.
+  await renderer.compileAsync(scene, camera);
   let waits: Wait[] = [], tale: Tale | null = null, shaded = -1e9, frame = 0;
   return {
     lift,

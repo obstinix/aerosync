@@ -8,6 +8,7 @@ import { bow, climb } from '../film/screen.ts';
 import { place } from '../film/camera.ts';
 import { DayLine, moveSun, type Needle } from './DayLine.tsx';
 import { Opening } from './Opening.tsx';
+import { setWatch, Watch, type Hands } from './Watch.tsx';
 
 const NAMED = ['DEL', 'BOM', 'BLR', 'CCU', 'HYD', 'MAA', 'GAU', 'SXR'];
 export interface Picture { quality: Quality; automatic: boolean; set: (q: Quality | null) => void }
@@ -15,17 +16,17 @@ export interface Picture { quality: Quality; automatic: boolean; set: (q: Qualit
 export interface Stop { airport: number; text: string }
 export function Stage({ paused, tale, busy, calm, view, stops, before, caption, onClose, onOpen, onHours, onHold, onFollow, onLeave, menu }: { paused: boolean; /** A view on the finished day instead of the running film. */ view: Show | null; stops: Stop[]; before: Late[] | null; caption: ReactNode; onHold: (leg: Leg, minutes: number) => void; onFollow: (tail: string) => void; /** Goes from a view on the finished day back to the film. */ onLeave: () => void; tale: Tale; busy: number[]; calm: boolean; onClose: (airport: number) => void; onOpen: (index: number) => void; onHours: (index: number, start: number, end: number) => void; menu: (p: Picture) => ReactNode }) {
   const [pick, setPick] = useState<Quality | null>(chosen), [quality, setQuality] = useState<Quality>(() => pick ?? guess()), [showing, show] = useState(false), [title, setTitle] = useState(!calm), [playing, setPlaying] = useState(false), [pointed, point] = useState(-1), [flying, fly] = useState<{ x: number; y: number; line: number; text: string } | null>(null), [failed, fail] = useState(false);
-  const host = useRef<HTMLDivElement>(null), holder = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), hour = useRef<HTMLTimeElement>(null), late = useRef<HTMLParagraphElement>(null), line = useRef<HTMLParagraphElement>(null), needle = useRef<Needle | null>(null), player = useRef<Player | null>(null);
+  const host = useRef<HTMLDivElement>(null), holder = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), hour = useRef<HTMLTimeElement>(null), late = useRef<HTMLParagraphElement>(null), line = useRef<HTMLParagraphElement>(null), needle = useRef<Needle | null>(null), watch = useRef<Hands | null>(null), player = useRef<Player | null>(null);
   const leave = useRef(onLeave), views = useRef({ view, stops }), picked = useRef(pick), story = useRef(tale), shaping = useRef(false), titled = useRef(title), hover = useRef(-1); views.current = { view, stops }; leave.current = onLeave; picked.current = pick; story.current = tale; titled.current = title; hover.current = pointed;
   const home = useMemo(() => tale.airports.map((_, i) => i).filter(i => tale.airports[i]!.country === 'IN' && (busy[i] ?? 0) > 0 && onMap(tale.airports[i]!)), [tale.day, busy]);
   const named = useMemo(() => NAMED.map(c => tale.airports.findIndex(a => a.code === c)).filter(i => i >= 0), [tale.airports]);
 
   const paint = useCallback((s: Sight) => {
     const t = story.current, m = s.minute, text = (el: HTMLElement | null, v: string) => { if (el && el.textContent !== v) el.textContent = v; };
-    text(hour.current, clock(m)); const k = lateBy(t, m); text(late.current, k ? `${k.toLocaleString('en-GB')} ${k === 1 ? 'flight' : 'flights'} late` : ''); text(line.current, words(t, m)); moveSun(needle.current, m);
+    text(hour.current, clock(m)); const k = lateBy(t, m); text(late.current, k ? `${k.toLocaleString('en-GB')} ${k === 1 ? 'flight' : 'flights'} late` : ''); text(line.current, words(t, m)); moveSun(needle.current, m); setWatch(watch.current, m, t.change.closures);
     if (titled.current && m > Math.min(opening(t) - 3, curtain(t) + 45)) setTitle(false);
     const shutSpots = t.change.closures.map(c => { const a = t.airports[c.airport]!; return s.project(a.lon, a.lat); });
-    const { view: shown, stops: halts } = views.current, aside = shown ? host.current?.querySelector<HTMLElement>('.after') : null, beside = aside && aside.offsetWidth < s.w * 0.9 ? aside.offsetWidth - 12 : 0, below = aside && !beside ? aside.offsetTop + 30 : s.h, roof = s.h < 320 ? 50 : 18, clear = (x: number, y: number) => x > beside && y < below && y > roof, taken: [number, number, number][] = [], free = (x: number, y: number, wide: number) => { if (taken.some(([a, b, c]) => x < a + c + 8 && x + wide + 8 > a && Math.abs(y - b) < 44)) return false; taken.push([x, y, wide]); return true; };
+    const { view: shown, stops: halts } = views.current, aside = shown ? host.current?.querySelector<HTMLElement>('.after') : null, beside = aside && aside.offsetWidth < s.w * 0.9 ? aside.offsetWidth - 12 : 0, below = aside && !beside ? aside.offsetTop + 30 : s.h, roof = s.h < 320 ? 50 : 18, clear = (x: number, y: number) => x > beside && y < below && y > roof, cities: [number, number, number][] = [], taken: [number, number, number][] = [], free = (x: number, y: number, wide: number) => { if (taken.some(([a, b, c]) => x < a + c + 8 && x + wide + 8 > a && Math.abs(y - b) < 44)) return false; taken.push([x, y, wide]); return true; };
     for (const el of labels.current?.children ?? []) {
       const node = el as HTMLElement, put = (x: number, y: number, on: boolean, how = '') => { node.style.visibility = on && x > -20 && x < s.w + 20 && y > 8 && y < s.h - 14 ? 'visible' : 'hidden'; node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${how}`; };
       if (node.dataset.hurt) {
@@ -38,10 +39,11 @@ export function Stage({ paused, tale, busy, calm, view, stops, before, caption, 
         put(x, y - 92, on && d > 0, flip ? 'translateX(-100%)' : ''); node.classList.toggle('flip', flip); const n = closed ? t.waits.filter(w => w.airport === c.airport && m >= w.from && m < w.to).length : 0; text(node.firstElementChild as HTMLElement, closed ? `${t.airports[c.airport]!.city}, closed` : `${t.airports[c.airport]!.city}, open again`); text(node.lastElementChild as HTMLElement, n ? `${n} waiting` : '');
       } else if (node.dataset.plane) {
         const j = legAt(t, m); if (j < 0) { put(0, 0, false); continue; } const x = t.hero!.legs[j]!, f = flightOf(t, x), o = outcomeOf(t, x), u = Math.min(1, (m - o.off) / (f.on - f.off)), a = t.airports[f.from]!, b = t.airports[f.to]!, [ax, az] = place(a.lon, a.lat), [bx, bz] = place(b.lon, b.lat), e = Math.sin(Math.PI * u), side = bow(x.plane, x.flight);
-        const [X, Y] = s.project(a.lon + (b.lon - a.lon) * u - (bz - az) * side * e / 0.927, a.lat + (b.lat - a.lat) * u - (bx - ax) * side * e, climb(Math.hypot(ax - bx, az - bz)) * Math.pow(e, 0.55)); text(node, t.hero!.tail); const blocked = shutSpots.some((p, q) => { const c = t.change.closures[q]!; return m >= c.start && m < c.end + 60 && X > p[0] - 60 && X < p[0] + 270 && Math.abs(Y - 32 - p[1] + 66) < 50; }); put(X, Y - 32, !blocked && u > 0.13 && u < 0.9, 'translateX(-50%)');
+        const [X, Y] = s.project(a.lon + (b.lon - a.lon) * u - (bz - az) * side * e / 0.927, a.lat + (b.lat - a.lat) * u - (bx - ax) * side * e, climb(Math.hypot(ax - bx, az - bz)) * Math.pow(e, 0.55)); text(node, t.hero!.tail); const blocked = shutSpots.some((p, q) => { const c = t.change.closures[q]!; return m >= c.start && m < c.end + 60 && X > p[0] - 60 && X < p[0] + 270 && Math.abs(Y - 32 - p[1] + 66) < 50; }); const half = node.offsetWidth / 2 + 6, crowded = cities.some(([a, b, c]) => X + half > a && X - half < a + c && Math.abs(Y - 20 - b) < 22); put(X, Y - 32, !blocked && !crowded, 'translateX(-50%)');
       } else {
         const i = Number(node.dataset.a), a = t.airports[i]!, [x, y, d] = s.project(a.lon, a.lat), left = x > s.w - 110, own = t.change.closures.some(c => c.airport === i && m >= c.start && m < c.end + 60), under = shutSpots.some((p, q) => { const c = t.change.closures[q]!; return m >= c.start && m < c.end + 60 && x > p[0] - 130 && x < p[0] + 230 && Math.abs(y - p[1] + 68) < 40; });
-        put(x, y, d > 0 && !own && !under && !(s.phone && a.code === 'MAA' && hover.current !== i), `translate(${left ? 'calc(-100% - 9px)' : '9px'},-50%)`); node.style.opacity = hover.current === i ? '1' : String(1 - 0.4 * s.near);
+        const visible = d > 0 && !own && !under; if (visible) cities.push([left ? x - 9 - node.offsetWidth : x + 9, y, node.offsetWidth]);
+        put(x, y, d > 0 && !own && !under && !((s.phone || s.h < 320) && a.code === 'MAA' && hover.current !== i), `translate(${left ? 'calc(-100% - 9px)' : '9px'},-50%)`); node.style.opacity = hover.current === i ? '1' : String(1 - 0.4 * s.near);
       }
     }
   }, []);
@@ -76,9 +78,9 @@ export function Stage({ paused, tale, busy, calm, view, stops, before, caption, 
     const p = player.current!, s = p.sight(), m = p.minute, r = host.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (view) return null; let best: typeof flying = null, d = e.pointerType === 'mouse' ? 13 : 24;
     tale.day.planes.forEach((plane, i) => plane.flights.forEach((f, j) => { const o = tale.result.outcomes[i]![j]!, u = (m - o.off) / (f.on - f.off); if (u < 0.02 || u > 0.98) return; const a = tale.airports[f.from]!, b = tale.airports[f.to]!; if (!onMap(a) && !onMap(b)) return; const [ax, az] = place(a.lon, a.lat), [bx, bz] = place(b.lon, b.lat), k = Math.sin(Math.PI * u), side = bow(i, j), [X, Y, z] = s.project(a.lon + (b.lon - a.lon) * u - (bz - az) * side * k / 0.927, a.lat + (b.lat - a.lat) * u - (bx - ax) * side * k, climb(Math.hypot(ax - bx, az - bz)) * Math.pow(k, 0.55)), q = Math.hypot(X - x, Y - y); if (z > 0 && q < d) { d = q; best = { x: X, y: Y, line: o.flownBy, text: `${a.city} to ${b.city}${o.late >= 15 ? `, ${o.late} min late` : ''}` }; } })); return best as typeof flying;
   };
-  const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button,aside')) return; e.currentTarget.setPointerCapture(e.pointerId); hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (hands.current.size === 1) moved.current = 0; };
+  const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button,aside,.watch')) return; e.currentTarget.setPointerCapture(e.pointerId); hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (hands.current.size === 1) moved.current = 0; };
   const move = (e: PointerEvent) => {
-    const h = hands.current, was = h.get(e.pointerId), p = player.current!; if (!was) { if (e.pointerType === 'mouse' && !(e.target as HTMLElement).closest('aside')) { const i = under(e); point(i); fly(i < 0 ? airborne(e) : null); } return; }
+    const h = hands.current, was = h.get(e.pointerId), p = player.current!; if (!was) { if (e.pointerType === 'mouse' && !(e.target as HTMLElement).closest('aside,.watch')) { const i = under(e); point(i); fly(i < 0 ? airborne(e) : null); } return; }
     const dx = e.clientX - was.x, dy = e.clientY - was.y; if (h.size === 2) { const other = [...h].find(([id]) => id !== e.pointerId)![1], a = Math.hypot(was.x - other.x, was.y - other.y), b = Math.hypot(e.clientX - other.x, e.clientY - other.y); if (a > 0 && b > 0) p.zoom(a / b); moved.current = 99; } else { moved.current += Math.abs(dx) + Math.abs(dy); if (moved.current > 6) p.turn(dx, dy); }
     h.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
@@ -99,7 +101,7 @@ export function Stage({ paused, tale, busy, calm, view, stops, before, caption, 
         {caption}
         <h1 className={title ? '' : 'gone'}>What does one closed runway do to a whole day of flying?</h1>
         {failed && <p className="broken" role="alert">The picture could not be loaded. The day line below still works. Reload the page to try again.</p>}
-        <div className="clock"><time ref={hour} /><p ref={late} /></div>
+        <div className="clock"><div><time ref={hour} /><p ref={late} /></div><Watch hands={watch} onTurn={by => { setTitle(false); player.current?.wind(by); }} onLoose={speed => player.current?.loose(speed)} onStep={by => { setTitle(false); const p = player.current!; p.seek(p.minute + by); }} /></div>
       </div>
       <section className={`band${tale.hero?.chosen ? ' following' : ''}`} aria-label="The day">
         <p className={`line${view ? ' aside' : ''}`} ref={line} aria-hidden="true" data-quiet={title || !showing} /><p className="sr" role="status">{summary(tale)}</p>

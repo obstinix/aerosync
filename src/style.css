@@ -27,13 +27,18 @@ button { appearance: none; border: 0; background: none; color: inherit; font: in
 h1 { position: absolute; z-index: 2; left: var(--side); right: var(--side); bottom: 6vh; max-width: 15.5em; font-size: clamp(38px, 5.6vw, 92px); font-weight: 200; line-height: 1.02; letter-spacing: -.032em; text-wrap: balance; pointer-events: none; text-shadow: 0 0 40px rgb(5 7 12 / .9), 0 0 90px rgb(5 7 12 / .9); animation: arrive 1.5s .15s cubic-bezier(.16, 1, .3, 1) both; transition: opacity .9s ease-out, filter .9s ease-out; }
 h1.gone { opacity: 0; filter: blur(7px); }
 @keyframes arrive { from { opacity: 0; filter: blur(9px); } }
-.clock { position: absolute; z-index: 1; right: var(--side); top: 14px; text-align: right; opacity: 0; transition: opacity .8s; pointer-events: none; } .ready .clock { opacity: 1; }
+.clock { position: absolute; z-index: 1; right: var(--side); top: 14px; text-align: right; opacity: 0; transition: opacity .8s; pointer-events: none; display: flex; align-items: flex-start; gap: 26px; } .ready .clock { opacity: 1; }
 .clock time { font-size: clamp(54px, 6.4vw, 104px); font-weight: 200; line-height: 1; letter-spacing: -.045em; } .clock p { font-size: 21px; font-weight: 300; line-height: 1.2; min-height: 1.2em; color: var(--lamp); text-shadow: 0 0 10px rgb(5 7 12 / .7); }
+.watch { width: 138px; height: 138px; margin-top: 4px; pointer-events: auto; cursor: grab; touch-action: none; overflow: visible; outline: none; } .watch:active { cursor: grabbing; } .viewing .watch { display: none; }
+.watch .face { fill: rgb(5 7 12 / .46); stroke: var(--paper); stroke-opacity: .34; stroke-width: .8; transition: stroke-opacity .3s; } .watch:hover .face { stroke-opacity: .8; } .watch:focus-visible .face { stroke: var(--lamp); stroke-opacity: 1; stroke-width: 2.4; }
+.watch line { stroke: var(--paper); stroke-opacity: .42; stroke-width: .7; } .watch .five { stroke-opacity: .95; stroke-width: 1.1; } .watch path { fill: none; stroke-linecap: round; } .cuts { stroke: var(--ember); stroke-width: 4; stroke-linecap: butt !important; }
+.watch .hour path { stroke: var(--paper); stroke-width: 3; } .needle path { stroke: var(--lamp); stroke-width: 1.5; } .needle circle { fill: var(--night); stroke: var(--lamp); stroke-width: 1.5; transition: fill .2s, r .2s; } .pin { fill: var(--lamp); }
+.watch:hover .needle circle, .watch.long .needle circle { fill: var(--ember); r: 4.6px; } .watch.short .hour path { stroke: var(--ember); } .watch.short .needle circle { fill: var(--night); r: 3.6px; }
 .broken { position: absolute; left: var(--side); bottom: 24px; max-width: 32em; }
 
 .labels { transition: opacity .9s; } .labels.waiting { opacity: 0; pointer-events: none; }
 .labels > * { position: absolute; z-index: 1; left: 0; top: 0; white-space: nowrap; text-shadow: 0 0 3px rgb(5 7 12 / .95), 0 0 9px rgb(5 7 12 / .9), 0 0 18px rgb(5 7 12 / .8); will-change: transform; }
-.labels button { font-size: 15.5px; line-height: 1.15; padding: 8px 5px; margin: 0 -5px; } .labels button.pointed { font-size: 20px; z-index: 2; } .labels small { display: block; font-size: 14.5px; color: var(--lamp); margin-top: 2px; }
+.labels button { font-size: 16.5px; line-height: 1.15; padding: 8px 5px; margin: 0 -5px; } .labels button.pointed { font-size: 20px; z-index: 2; } .labels small { display: block; font-size: 14.5px; color: var(--lamp); margin-top: 2px; }
 .closed { pointer-events: none; font-size: 31px; font-weight: 300; line-height: 1; height: 88px; letter-spacing: -.012em; padding-left: 12px; } .closed small { color: var(--lamp); font-size: 19px; margin-top: 5px; letter-spacing: 0; }
 .closed::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 0; width: 1px; background: var(--paper); } .closed.flip { padding: 0 12px 0 0; text-align: right; } .closed.flip::before { left: auto; right: 0; }
 .plane { pointer-events: none; font-size: 19px; color: var(--lamp); }
@@ -98,7 +103,7 @@ dialog::backdrop { background: rgb(5 7 12 / .62); animation: fade .35s ease-out;
 @media (max-width: 699px) {
   :root { --band: calc(264px + env(safe-area-inset-bottom)); --side: 20px; }
   .brand { top: 18px; font-size: 19px; gap: 10px; } .mark { width: 39px; height: 26px; }
-  .clock { top: 10px; } .clock time { font-size: 50px; } .clock p { font-size: 17px; }
+  .clock { top: 10px; flex-direction: column; align-items: flex-end; gap: 8px; } .watch { width: 92px; height: 92px; margin: 0; } .clock time { font-size: 50px; } .clock p { font-size: 17px; }
   h1 { font-size: clamp(36px, 11.4vw, 48px); bottom: 34px; }
   .band { grid-template-rows: 72px 132px 1fr; padding: 0; } .line { font-size: 21px; padding: 0 20px; text-wrap: balance; align-self: center; }
   .band nav { gap: 0; justify-content: space-between; padding: 0 20px calc(6px + env(safe-area-inset-bottom)); font-size: 16px; } .band nav > button { padding: 12px 0; white-space: nowrap; } .play { min-width: 4.6em; } .right { margin-left: 0; } .wide { display: none; } .narrow { display: inline; }
@@ -110,9 +115,9 @@ dialog::backdrop { background: rgb(5 7 12 / .62); animation: fade .35s ease-out;
 }
 @media (max-height: 620px) and (min-width: 700px) { :root { --band: 214px; } .band { grid-template-rows: 40px 132px 1fr; } .line { font-size: 22px; } h1 { font-size: 44px; } .band nav { padding-bottom: 2px; } .band nav > button { padding: 5px 0; } }
 @media (max-height: 480px) and (min-width: 560px) {
-  :root { --band: 134px; --side: 28px; } .band { display: block; padding: 0 6px; } .brand { top: 12px; font-size: 18px; } .clock { top: 6px; } .clock time { font-size: 44px; } .clock p { font-size: 15px; } h1 { font-size: 36px; bottom: 20px; }
+  :root { --band: 134px; --side: 28px; } .band { display: block; padding: 0 6px; } .brand { top: 12px; font-size: 18px; } .clock { top: 6px; gap: 14px; } .watch { width: 84px; height: 84px; } .clock time { font-size: 38px; } .clock p { font-size: 15px; } h1 { font-size: 36px; bottom: 20px; }
   .line { position: absolute; left: 0; right: 0; bottom: 100%; font-size: 19px; padding: 14px 120px 6px; background: linear-gradient(transparent, rgb(5 7 12 / .75)); pointer-events: none; }
-  .band nav { position: fixed; top: 6px; left: 190px; right: 170px; padding: 0; gap: 20px; font-size: 15px; } .band nav > button { padding: 9px 0; } .wide { display: none; } .narrow { display: inline; } .right { margin-left: 0; }
+  .band nav { position: fixed; top: 6px; left: 180px; right: 250px; padding: 0; gap: 20px; font-size: 15px; } .band nav > button { padding: 9px 0; } .wide { display: none; } .narrow { display: inline; } .right { margin-left: 0; }
   .roomy { display: none; } .tight { display: block; } .after { padding: 54px 40px 0 var(--side); width: 62%; background: linear-gradient(90deg, rgb(5 7 12 / .95) 84%, rgb(5 7 12 / 0)); } .line.aside { display: none; } .told { padding-bottom: 10px; } .after nav { gap: 0 18px; margin-bottom: 2px; font-size: 15px; } .after nav button { padding: 4px 0; } .told p { font-size: 15px; margin-bottom: 4px; line-height: 1.35; } .hurts li:first-child span { font-size: 24px; } .switch b { font-size: 34px; } .tracked b { font-size: 26px; } .tracked { bottom: 36px; } .tracked p { font-size: 14px; }
   .closed { font-size: 21px; height: 64px; } .closed small { font-size: 15px; }
 }
