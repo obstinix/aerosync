@@ -34,6 +34,12 @@ Press any Indian airport on the land, or find it by name. Its city goes dark, an
 
 The line at the bottom is the whole day. Drag the sun to move through time, and the two orange handles to change the closed hours. Every dot is one late flight, at the time it leaves: **red** if it was held up directly, **orange** if its aircraft came in late.
 
+### Wind the watch
+
+<img src="assets/readme/watch.webp" width="100%" alt="The clock reads 10:49. Beside it is a watch with an orange arc over the hours in which Delhi was closed. Its long hand has a small orange handle.">
+
+Spin the long hand, and the day winds on or back with it: one turn is an hour. Give it a flick, and it runs on until it comes to rest. The short hand moves half a day a turn. The orange arc on the dial marks the closed hours.
+
 ### Follow one aircraft, and hold its flights
 
 <table>
@@ -89,10 +95,10 @@ Swaps are not part of the link.
 
 | Key | What it does |
 |---|---|
-| Tab | Moves through airports, handles, flights and buttons |
+| Tab | Moves through airports, the watch, handles, flights and buttons |
 | Space | Plays and pauses the film, unless a button is selected |
-| Arrow keys | Move the sun by 10 minutes. Closed hours and held flights move by 15 |
-| Page Up, Page Down | The same in steps four times as large |
+| Arrow keys | Move the sun by 10 minutes and the watch by 5. Closed hours and held flights move by 15 |
+| Page Up, Page Down | An hour on the watch. Everything else moves four times as far as with the arrow keys |
 | Home, End | The start and the end of the day, with the sun selected |
 | Escape | Closes a panel or the result |
 
@@ -284,10 +290,10 @@ src/
     quality.ts       measures speed and chooses between them
     maps/            relief, ground and city lights, and the script that made them
     stills/          eight pictures for the still version
-  ui/                day line, stage, panels, How it works
+  ui/                day line, watch, stage, panels, How it works
 scripts/             backtest, and the scripts that make the pictures
 tests/               17 tests: engine, flight files, story, camera, quality
-e2e/                 23 tests in a browser, with accessibility checks at five sizes
+e2e/                 24 tests in a browser, with accessibility checks at five sizes
 ```
 
 <img src="assets/readme/line-7.svg" width="100%" alt="">
