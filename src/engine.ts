@@ -1,17 +1,8 @@
-/**
- * Replays one real day of flying with something changed, and works out what happens to every later flight.
- *
- * An aircraft cannot leave before it has arrived and been turned around. That is all that carries a delay from one
- * flight to the next here. Crews, passengers and spare aircraft are not in the data, so they are not in the model.
- */
-
 export interface Flight { number: string; from: number; to: number; off: number; on: number; seenFrom: boolean; seenTo: boolean }
 export interface Plane { tail: string; type: string; airline: string; flights: Flight[] }
 export interface Day { planes: Plane[] }
-/** Minutes after 04:00. A closed airport has no takeoffs or landings from `start` until `end`. */
 export interface Closure { airport: number; start: number; end: number }
 export interface Hold { plane: number; flight: number; minutes: number }
-/** Two aircraft of one airline and type trade everything they had left to do from this airport. */
 export interface Swap { planeA: number; flightA: number; planeB: number; flightB: number }
 export interface Change { closures: Closure[]; holds: Hold[]; swaps: Swap[] }
 export interface Limits { turn: Record<string, number>; perSlot: number[] }
@@ -33,7 +24,6 @@ export const readDay = (rows: Row[]): Day => ({
 
 const slotOf = (minute: number) => Math.floor(minute / SLOT);
 
-/** What the week itself shows to be possible: quick turnarounds by type, and the busiest quarter hour of every airport. */
 export function limitsOf(days: Day[], airports: number): Limits {
   const turns = new Map<string, number[]>(), perSlot = new Array<number>(airports).fill(1);
   for (const day of days) {
@@ -50,7 +40,6 @@ export function limitsOf(days: Day[], airports: number): Limits {
   return { turn, perSlot };
 }
 
-/** Who flies what after the swaps: for each aircraft, the flights in order, each named by its original plane and position. */
 export function rotations(day: Day, swaps: Swap[]): { plane: number; flight: number }[][] {
   const lines = day.planes.map((p, plane) => p.flights.map((_, flight) => ({ plane, flight })));
   for (const s of swaps) {
@@ -63,7 +52,6 @@ export function rotations(day: Day, swaps: Swap[]): { plane: number; flight: num
   return lines;
 }
 
-/** A small binary heap ordered by time, then by insertion, so that runs are repeatable. */
 class Queue {
   private items: [number, number, number, number][] = []; private n = 0;
   push(time: number, line: number, index: number) {
@@ -86,7 +74,6 @@ export function simulate(day: Day, change: Change, limits: Limits): Result {
   const key = (airport: number, minute: number) => airport * 1e4 + slotOf(minute) + 100;
   const opens = (airport: number, minute: number) => { let t = minute; for (const c of change.closures) if (c.airport === airport && t >= c.start && t < c.end) t = c.end; return t; };
   const queue = new Queue();
-  // For the next flight on each line: when it could first go, and why it is not going at its own time.
   const ready = lines.map(() => ({ time: 0, why: null as Why | null, root: -1 }));
 
   const line = (l: number, i: number, previousOn: number | null, previous: Outcome | null) => {
@@ -94,9 +81,7 @@ export function simulate(day: Day, change: Change, limits: Limits): Result {
     let time = f.off + extra, why: Why | null = extra ? 'held' : null, root = plane * 100 + flight;
     if (previousOn !== null) {
       const before = lines[l][i - 1], p = day.planes[before.plane].flights[before.flight];
-      // If the crew really turned it around faster that day, the model may too. So an undisturbed day replays exactly.
       const usual = limits.turn[day.planes[l].type] ?? DEFAULT_TURN;
-      // Where the aircraft next leaves from somewhere else, a flight in between went unseen. Allow for it.
       const needed = p.to === f.from ? usual : 2 * usual + 60;
       const turn = before.plane === plane && before.flight === flight - 1 ? Math.min(needed, f.off - p.on) : needed;
       if (previousOn + turn > time) { time = previousOn + turn; why = 'aircraft'; root = previous!.root; }
@@ -108,7 +93,6 @@ export function simulate(day: Day, change: Change, limits: Limits): Result {
 
   while (queue.size) {
     const [time, , l, i] = queue.pop(), { plane, flight } = lines[l][i], f = day.planes[plane].flights[flight], duration = f.on - f.off, state = ready[l];
-    // A flight waits on the ground until both ends are open and have room.
     let go = Math.max(opens(f.from, time), opens(f.to, time + duration) - duration), why = state.why;
     if (go > time) { why = 'closed'; state.root = plane * 100 + flight; }
     const untouched = go === f.off;
@@ -137,10 +121,6 @@ export function simulate(day: Day, change: Change, limits: Limits): Result {
   return result;
 }
 
-/**
- * Looks for swaps that save the most delay. Tries pairs that stand at one airport at the same time, keeps the best one,
- * and starts again until nothing saves at least `worth` minutes. Every candidate is judged by a full replay.
- */
 export function* findSwaps(day: Day, change: Change, limits: Limits, most = 8, worth = 30): Generator<{ swap: Swap; result: Result } | { tried: number }> {
   let current = change, best = simulate(day, current, limits), tried = 0;
   for (let round = 0; round < most; round++) {

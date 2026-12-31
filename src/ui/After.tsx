@@ -9,7 +9,6 @@ export interface Found { swap: Swap; minutes: number; late: number }
 export interface Search { state: 'idle' | 'busy' | 'done' | 'failed'; found: Found[]; before: { minutes: number; late: number } | null }
 const NONE: Search = { state: 'idle', found: [], before: null };
 
-/** Looks for swaps away from the page, so that the film never stutters. Forgets the answer when the story changes. */
 export function useSwaps(key: string, tale: Tale | null, limits: unknown, wanted: boolean): [Search, () => void] {
   const [search, set] = useState<Search & { key: string }>({ ...NONE, key }), worker = useRef<Worker | null>(null), now = search.key === key ? search : { ...NONE, key };
   const go = () => {

@@ -1,4 +1,3 @@
-# Elevation, albedo, night lights for lon 60-101, lat 2-40. Output: one 2048x1900-ish set on an equirectangular grid.
 import numpy as np, zipfile, struct, math
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -38,7 +37,7 @@ rgb=np.zeros((Hh,W,3),np.uint8);rgb[...,0]=v16>>8;rgb[...,1]=v16&255;rgb[...,2]=
 Image.fromarray(rgb).save('height.png',optimize=True)
 day=Image.open('day.jpg').convert('RGB').resize((W,Hh),Image.LANCZOS)
 ngt=np.asarray(Image.open('night.png').convert('RGB').resize((W,Hh),Image.LANCZOS)).astype(np.float32)
-lum=np.clip((ngt[...,0]*.6+ngt[...,1]*.4-38)/200,0,1)   # Only the yellow of lamps, not the blue base map.
+lum=np.clip((ngt[...,0]*.6+ngt[...,1]*.4-38)/200,0,1)
 warm=np.clip((ngt[...,0]-ngt[...,2]+6)/40,0,1); lum=lum*warm*np.clip(land*2,0,1)
 lum=lum*(1-np.clip(border*1.5,0,1)*np.clip(1.4-0*lum,0,1))
 lum=np.clip(lum,0,1)**.9

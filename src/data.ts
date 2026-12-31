@@ -48,7 +48,6 @@ export function toChange(s: Scenario, day: Day, airports: Airport[]): Change {
   };
 }
 
-/** The scenario lives in the address, so a link shows someone else the same thing. */
 export function readScenario(query: string, days: string[]): Scenario {
   const q = new URLSearchParams(query), number = (x: string | undefined, low: number, high: number) => Math.min(high, Math.max(low, Math.round(Number(x)) || 0));
   const split = (name: string) => (q.get(name) ?? '').split(',').filter(Boolean).slice(0, 8).map(x => x.split('.'));
@@ -64,7 +63,6 @@ export function writeScenario(s: Scenario): string {
   return parts.join('&');
 }
 
-/** Minutes after 04:00 as a clock time in India. */
 export function clock(minute: number): string {
   const m = ((Math.round(minute) + 240) % 1440 + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

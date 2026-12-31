@@ -5,12 +5,10 @@ import { onMap, type Tale } from './story.ts';
 import wideNight from './stills/wide-night.webp'; import wideDawn from './stills/wide-dawn.webp'; import wideNoon from './stills/wide-noon.webp'; import wideDusk from './stills/wide-dusk.webp';
 import tallNight from './stills/tall-night.webp'; import tallDawn from './stills/tall-dawn.webp'; import tallNoon from './stills/tall-noon.webp'; import tallDusk from './stills/tall-dusk.webp';
 
-/** The minutes at which the finished pictures were taken. They melt into each other as the day passes. */
 export const TAKEN = { night: 1300, dawn: 200, noon: 480, dusk: 800 };
 const KEYS: [number, number][] = [[0, 0], [100, 0], [200, 1], [330, 2], [680, 2], [800, 3], [890, 0], [1500, 0]], POINTS = 14, tall_ = 5;
 interface Line { from: number; to: number; at: [number, number][]; kind: 0 | 1 | 2; line: number }
 
-/** The film without WebGL: flights drawn on an ordinary canvas, over four pictures of the same land. */
 export async function openStill(canvas: HTMLCanvasElement): Promise<Screen> {
   const load = async (list: string[]) => Promise.all(list.map(async url => { const i = new Image(); i.src = url; await i.decode(); return i; }));
   let tall = upright(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight - 250), sets: Partial<Record<'tall' | 'wide', HTMLImageElement[]>> = {}; const want = async () => { const k = tall ? 'tall' : 'wide'; sets[k] ??= await load(tall ? [tallNight, tallDawn, tallNoon, tallDusk] : [wideNight, wideDawn, wideNoon, wideDusk]); }; await want();

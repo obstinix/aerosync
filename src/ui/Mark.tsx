@@ -1,2 +1,1 @@
-/** The day line, cut short: a sun on its way, and the hours an airport was closed. */
 export const Mark = () => <svg className="mark" viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path d="M2 17H46" stroke="currentColor" strokeOpacity=".4" /><path d="M2 27C10 27 13 5 24 5S38 27 46 27" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8.6 23.2C11.4 18.6 13.6 12.6 16.8 8.8" fill="none" stroke="#ff8a3c" strokeWidth="4" /><circle cx="31.4" cy="8.9" r="4.6" fill="#ffe2ae" /></svg>;

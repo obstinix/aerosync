@@ -4,7 +4,6 @@ import type { Tale } from '../film/story.ts';
 import { Panel } from './Panel.tsx';
 
 export const MOST = 5;
-/** Every Indian airport with flights that day, the busiest first and largest. */
 export function Airports({ tale, scenario, onPick, onOpen, onClose }: { tale: Tale; scenario: Scenario; onPick: (a: Airport, also: boolean) => void; onOpen: (index: number) => void; onClose: () => void }) {
   const [words, type] = useState(''), [at, go] = useState(scenario.closures.some(c => c.airport === 'DEL') ? 1 : 0), list = useRef<HTMLUListElement>(null);
   const all = useMemo(() => { const n = tale.airports.map(() => 0); for (const p of tale.day.planes) for (const f of p.flights) { n[f.from]!++; n[f.to]!++; } return tale.airports.map((a, i) => ({ a, n: n[i]! })).filter(x => x.a.country === 'IN' && x.n).sort((p, q) => q.n - p.n); }, [tale.day]);

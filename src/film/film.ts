@@ -16,7 +16,6 @@ const WAITS = 700;
 
 const picture = async (url: string) => { const i = new Image(); i.src = url; await i.decode(); return i; };
 
-/** The film drawn with WebGL, over a relief of the land. */
 export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promise<Screen> {
   const q = light ? LIGHT : FULL, [hi, al, li] = await Promise.all([heightUrl, albedoUrl, lightsUrl].map(picture));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -30,7 +29,6 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
   const lift = (lon: number, lat: number) => { const x = Math.round((lon - MAP.west) / (MAP.east - MAP.west) * (W - 1)), y = Math.round((MAP.north - lat) / (MAP.north - MAP.south) * (H - 1)); return x < 0 || y < 0 || x >= W || y >= H ? 0 : field[y * W + x]!; };
 
   const rise = { value: 0 }, minute = { value: 0 }, eye = { value: new THREE.Vector3() }, shut = { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, size = { value: new THREE.Vector2(1, 1) }, thick = { value: 1 };
-  // Two flat passes over the land: its shape once, its shadows whenever the sun has moved.
   const flatCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), flatQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flatScene = new THREE.Scene(); flatScene.add(flatQuad); flatQuad.frustumCulled = false;
   const pass = (to: THREE.WebGLRenderTarget, material: THREE.Material) => { flatQuad.material = material; renderer.setRenderTarget(to); renderer.render(flatScene, flatCamera); renderer.setRenderTarget(null); };
   const shape = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }), shade = new THREE.WebGLRenderTarget(q.shade[0], q.shade[1], { depthBuffer: false });
@@ -53,7 +51,6 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
   const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 600), target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.samples }), composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 1); composer.addPass(bloom); composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, ...GRADE }));
 
-  // Every effect is made ready now, behind the opening, so that none has to be made in the middle of the film.
   await renderer.compileAsync(scene, camera);
   let waits: Wait[] = [], tale: Tale | null = null, shaded = -1e9, frame = 0;
   return {
@@ -74,7 +71,6 @@ export async function openFilm(canvas: HTMLCanvasElement, light: boolean): Promi
       columns.geometry.dispose(); const c = strip(); c.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); c.setAttribute('part', new THREE.InstancedBufferAttribute(part, 2)); c.instanceCount = list.length; columns.geometry = c;
     },
     size(w, h) {
-      // During development, the recorder may ask for every pixel of a 4K picture.
       const r = Math.min(devicePixelRatio, (import.meta.env.DEV && (globalThis as { __sharp?: number }).__sharp) || q.sharp); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r * q.bloom, h * r * q.bloom);
       size.value.set(w * r / 2, h * r / 2); thick.value = r; camera.aspect = w / h;
     },

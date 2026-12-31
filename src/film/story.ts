@@ -1,9 +1,7 @@
 import { clock, span, type Airport } from '../data.ts';
 import { LATE, rotations, type Change, type Day, type Result } from '../engine.ts';
 
-/** The film runs from 04:00 until 05:00 the next morning. */
 export const END = 1500;
-/** What the relief covers. Flights that never enter it are counted, but cannot be drawn. */
 export const MAP = { west: 60, east: 101, south: 2, north: 40 };
 export const onMap = (a: Airport) => a.lon > MAP.west + 2 && a.lon < MAP.east - 1 && a.lat > MAP.south + 1 && a.lat < MAP.north - 1;
 
@@ -11,15 +9,11 @@ export interface Late { off: number; direct: boolean }
 export interface Wait { airport: number; from: number; to: number; direct: boolean }
 export interface Leg { plane: number; flight: number }
 export interface Chain { line: number; tail: string; legs: Leg[] }
-/** Time lost by flights leaving one airport, in minutes. `direct` is the part that began there. */
 export interface Hurt { airport: number; flights: number; late: number; knockOn: number; minutes: number; direct: number }
 export interface Tale {
   day: Day; airports: Airport[]; change: Change; result: Result; flights: number;
-  /** Every late departure in order of time, and every aircraft standing still that should have left. */
   lates: Late[]; waits: Wait[]; lateFrom: number[];
-  /** The aircraft the film follows. Someone may choose it, and then all its flights count. Otherwise it is the one with the most late flights. */
   hero: { line: number; tail: string; legs: Leg[]; chosen: boolean } | null;
-  /** Late flights that share one beginning, longest first, and what every airport lost. */
   chains: Chain[]; hurts: Hurt[];
 }
 
@@ -43,12 +37,10 @@ export function tellOf(day: Day, airports: Airport[], change: Change, result: Re
   return { day, airports, change, result, lates, waits, lateFrom, hero, chains, hurts: hurt.filter(h => h.late).sort((a, b) => b.minutes - a.minutes), flights: day.planes.reduce((n, p) => n + p.flights.length, 0) };
 }
 
-/** How many flights have left late by this minute. */
 export function lateBy(t: Tale, minute: number): number { let a = 0, b = t.lates.length; while (a < b) { const m = (a + b) >> 1; if (t.lates[m]!.off <= minute) a = m + 1; else b = m; } return a; }
 export const flightOf = (t: Tale, x: Leg) => t.day.planes[x.plane]!.flights[x.flight]!;
 export const outcomeOf = (t: Tale, x: Leg) => t.result.outcomes[x.plane]![x.flight]!;
 
-/** Which late flight the followed aircraft is on, from its first late departure until shortly after it last lands. */
 export function legAt(t: Tale, minute: number): number {
   if (!t.hero) return -1;
   const { legs } = t.hero; let k = -1; legs.forEach((x, j) => { if (outcomeOf(t, x).off <= minute) k = j; });
@@ -61,7 +53,6 @@ const n = (x: number) => x.toLocaleString('en-GB');
 export const opening = (t: Tale) => Math.min(...t.change.closures.map(c => c.start), ...t.change.holds.map(h => t.day.planes[h.plane]!.flights[h.flight]!.off), END);
 export const reopening = (t: Tale) => Math.max(...t.change.closures.map(c => c.end), -1);
 
-/** The line under the picture while someone follows an aircraft of their own choice. */
 function following(t: Tale, minute: number): string {
   const { tail, legs } = t.hero!, city = (i: number) => t.airports[i]!.city; let k = -1; legs.forEach((x, j) => { if (outcomeOf(t, x).off <= minute) k = j; });
   if (k < 0) return `${tail} waits in ${city(flightOf(t, legs[0]!).from)} for its first flight.`;
@@ -70,7 +61,6 @@ function following(t: Tale, minute: number): string {
   if (!next) return `${tail} has finished its day in ${city(f.to)}.`; const g = flightOf(t, next);
   return minute > g.off + 5 ? `${tail} is still in ${city(g.from)}. It should have left at ${clock(g.off)}.` : `${tail} is on the ground in ${city(g.from)}.`;
 }
-/** The one line under the picture. */
 export function words(t: Tale, minute: number): string {
   const city = (i: number) => t.airports[i]!.city, { closures, holds } = t.change, first = opening(t), last = reopening(t);
   if (t.hero?.chosen) return following(t, minute);
@@ -93,13 +83,11 @@ export function words(t: Tale, minute: number): string {
   const late = lateBy(t, minute); return late ? `${n(late)} ${late === 1 ? 'flight has' : 'flights have'} left late so far.` : 'Every flight is still on time.';
 }
 
-/** The whole result in one sentence, for people who cannot see the picture. */
 export function summary(t: Tale): string {
   const { closures, holds } = t.change, what = [...closures.map(c => `${t.airports[c.airport]!.city} closed from ${clock(c.start)} to ${clock(c.end)}`), ...(holds.length ? [`${holds.length} ${holds.length === 1 ? 'flight' : 'flights'} held`] : [])];
   return what.length ? `${list(what)}. ${n(t.result.late)} flights leave late: ${n(t.result.direct)} held directly, ${n(t.result.knockOn)} because their aircraft came in late.` : `Nothing is closed. ${n(t.flights)} flights, all as they were flown.`;
 }
 
-/** Minutes of the day per second of film. Slow where something begins, quicker where nothing is being told. */
 export function pace(t: Tale, minute: number): number {
   if (t.hero?.chosen) { const last = t.hero.legs.at(-1)!, f = flightOf(t, last); return minute > outcomeOf(t, t.hero.legs[0]!).off - 25 && minute < outcomeOf(t, last).off + f.on - f.off + 20 ? 60 : 120; }
   const first = opening(t), last = reopening(t);
@@ -110,5 +98,4 @@ export function pace(t: Tale, minute: number): number {
   if (minute < last + 45) return 34;
   return legAt(t, minute) >= 0 ? 60 : 120;
 }
-/** Where the film starts for this story: a breath before the first thing goes wrong. */
 export const curtain = (t: Tale) => { if (t.hero?.chosen) return Math.max(0, outcomeOf(t, t.hero.legs[0]!).off - 20); const first = opening(t); return first >= END ? 60 : Math.max(0, first - 30); };

@@ -6,10 +6,6 @@ export interface Hands { dial: SVGSVGElement | null; hour: SVGGElement | null; m
 const HOUR = 60, HALF = 720, R = 50, turnOf = (minute: number) => (((minute + 240) % 1440) + 1440) % 1440;
 const spot = (minutes: number, r: number) => { const a = minutes / HALF * Math.PI * 2; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; };
 
-/**
- * A watch. Spin the long hand and the day winds on or back: one turn is an hour. The short hand moves half a day a turn.
- * Let go in full swing, and it runs on until it comes to rest. The orange arc marks the hours an airport is closed.
- */
 export function Watch({ hands, onTurn, onLoose, onStep }: { hands: RefObject<Hands | null>; onTurn: (minutes: number) => void; onLoose: (minutesPerSecond: number) => void; onStep: (minutes: number) => void }) {
   const held = useRef<{ angle: number; scale: number; at: number; speed: number } | null>(null), dial = useRef<SVGSVGElement>(null), hour = useRef<SVGGElement>(null), minute = useRef<SVGGElement>(null), cuts = useRef<SVGPathElement>(null);
   const read = (e: PointerEvent) => { const b = dial.current!.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; return { angle: Math.atan2(x, -y), r: Math.hypot(x, y) / (b.width / 2) }; };
@@ -33,11 +29,9 @@ export function Watch({ hands, onTurn, onLoose, onStep }: { hands: RefObject<Han
   </svg>;
 }
 
-/** Called for every frame, so it touches the page directly. */
 export function setWatch(hands: Hands | null, minute: number, closed: { start: number; end: number }[]) {
   if (!hands?.dial || !hands.hour || !hands.minute || !hands.cuts) return; const t = turnOf(minute), h = t % HALF / HALF * 360, m = t % HOUR / HOUR * 360;
   hands.hour.setAttribute('transform', `rotate(${h.toFixed(2)})`); hands.hour.dataset.angle = String(h); hands.minute.setAttribute('transform', `rotate(${m.toFixed(2)})`); hands.minute.dataset.angle = String(m);
   const said = String(Math.round(minute)); if (hands.dial.getAttribute('aria-valuenow') !== said) { hands.dial.setAttribute('aria-valuenow', said); hands.dial.setAttribute('aria-valuetext', clock(minute)); }
-  // The dial shows twelve hours, so only the closed hours of this half of the day belong on it.
   const from = minute - t % HALF, d = closed.map(c => [Math.max(c.start, from), Math.min(c.end, from + HALF)] as const).filter(([a, b]) => b > a).map(([a, b]) => b - a >= HALF ? `M${spot(0, R)}A${R} ${R} 0 1 1 ${spot(HALF / 2, R)}A${R} ${R} 0 1 1 ${spot(0, R)}` : `M${spot(a + 240, R)}A${R} ${R} 0 ${b - a > HALF / 2 ? 1 : 0} 1 ${spot(b + 240, R)}`).join(''); if (hands.cuts.getAttribute('d') !== d) hands.cuts.setAttribute('d', d);
 }

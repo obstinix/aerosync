@@ -1,7 +1,6 @@
 import type { Picture } from './Stage.tsx';
 
 const KINDS = [['full', 'Full', 'Everything, for most computers.'], ['light', 'Light', 'The same film with fewer details, for phones and slower laptops.'], ['still', 'Still', 'Flights drawn over finished pictures. Works without WebGL.']] as const;
-/** The last part of How it works: the quality of the picture, the sources and their licences. */
 export const About = ({ picture }: { picture: Picture }) => <>
   <h3>Picture</h3>
   <div className="kinds" role="radiogroup" aria-label="Picture">{KINDS.map(([q, name, text]) => <button key={q} type="button" role="radio" aria-checked={picture.quality === q} onClick={() => picture.set(q)}><b>{name}</b><span>{text}</span></button>)}</div>

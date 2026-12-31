@@ -9,11 +9,7 @@ const PAD = 22, HORIZON = 38, FLOOR = 106, HIGH = 132, STEP = 15;
 export interface Needle { sun: SVGGElement | null; lit: SVGRectElement | null; x: (minute: number) => number }
 const sunY = (m: number) => HORIZON - sunHeight(m) * 34;
 
-/**
- * The day as one line. The sun travels along it and is the handle for time. Below, every late flight waits as an ember
- * at the minute it leaves, so the spread of the delay can be read at a glance. The closed hours are cut out by two handles.
- */
-export function DayLine({ tale, before, needle, from, onSeek, onHours, onHold }: { tale: Tale; /** The late flights without swaps, to compare with. */ before: Late[] | null; onHold: (leg: Leg, minutes: number, done: boolean) => void; needle: RefObject<Needle | null>; from: number; onSeek: (minute: number) => void; onHours: (index: number, start: number, end: number, done: boolean) => void }) {
+export function DayLine({ tale, before, needle, from, onSeek, onHours, onHold }: { tale: Tale; before: Late[] | null; onHold: (leg: Leg, minutes: number, done: boolean) => void; needle: RefObject<Needle | null>; from: number; onSeek: (minute: number) => void; onHours: (index: number, start: number, end: number, done: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null), sun = useRef<SVGGElement>(null), lit = useRef<SVGRectElement>(null), [w, setW] = useState(1000), grabbed = useRef<{ i: number; part: 'start' | 'end' | 'both'; from: number; start: number; end: number } | null>(null), [held, hold] = useState(-1);
   useLayoutEffect(() => { const el = box.current!, seen = new ResizeObserver(() => setW(el.clientWidth)); setW(el.clientWidth); seen.observe(el); return () => seen.disconnect(); }, []);
   const x = (m: number) => PAD + m / END * (w - 2 * PAD), minuteAt = (e: PointerEvent) => clamp((e.clientX - box.current!.getBoundingClientRect().left - PAD) / (w - 2 * PAD) * END, 0, END);
@@ -53,7 +49,6 @@ export function DayLine({ tale, before, needle, from, onSeek, onHours, onHold }:
     <g ref={sun} className={`sun${sunHeight(from) < -0.02 ? " down" : ""}`} transform={`translate(${x(from)} ${sunY(from)})`} role="slider" tabIndex={0} aria-label="Time of day" aria-valuemin={0} aria-valuemax={END} onKeyDown={e => { const d = arrows(e) * 10; if (d) { e.preventDefault(); onSeek(Number(sun.current!.getAttribute('aria-valuenow')) + d); } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); onSeek(e.key === 'Home' ? 0 : END); } }}><circle className="halo" r="21" /><circle className="disc" r="9" /></g>
   </svg></div>;
 }
-/** Called for every frame, so it touches the page directly. */
 export function moveSun(needle: Needle | null, minute: number) {
   if (!needle?.sun) return; const X = needle.x(minute); needle.sun.setAttribute('transform', `translate(${X.toFixed(1)} ${sunY(minute).toFixed(1)})`); needle.sun.classList.toggle('down', sunHeight(minute) < -0.02); needle.lit?.setAttribute('width', X.toFixed(1));
   const m = Math.round(minute); if (needle.sun.getAttribute('aria-valuenow') !== String(m)) { needle.sun.setAttribute('aria-valuenow', String(m)); needle.sun.setAttribute('aria-valuetext', clock(m)); }

@@ -9,7 +9,6 @@ import { Strip } from './Strip.tsx';
 
 const share = (a: number, b: number) => `${(100 * a / b).toFixed(1)}%`, n = (x: number) => x.toLocaleString('en-GB');
 
-/** A real aircraft on a real day. Hold its first flight, and see how far the delay gets before the gaps on the ground have eaten it. */
 function Try({ tale, base, date }: { tale: Tale; base: Base; date: string }) {
   const plane = useMemo(() => { const { planes } = tale.day, fits = (p: typeof planes[0]) => p.flights.length > 5 && p.flights.length < 9 && p.flights.every((f, i) => !i || f.from === p.flights[i - 1]!.to); const known = planes.findIndex(p => p.tail === 'VT-ICB' && fits(p)); return known >= 0 ? known : Math.max(0, planes.findIndex(fits)); }, [tale.day]);
   const [W] = useState(() => innerWidth < 700 ? 390 : 860), x = (m: number) => 26 + m / END * (W - 52);

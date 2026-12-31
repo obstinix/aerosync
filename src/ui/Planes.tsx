@@ -9,7 +9,6 @@ import { heldFor, kindOf, LONGEST, REASONS, STEP, Strip } from './Strip.tsx';
 
 export const HELD = 8;
 const PAGE = 30, W = 300, x = (m: number) => m / END * W;
-/** Every aircraft of the day, each as one line. Open one to read its flights, hold any of them, or follow it through the film. */
 export function Planes({ tale, index, first, onHold, onFollow, onClose }: { tale: Tale; index: Index; first: string | null; onHold: (leg: Leg, minutes: number) => void; onFollow: (tail: string) => void; onClose: () => void }) {
   const [open, show] = useState(first), [words, type] = useState(''), [late, onlyLate] = useState(false), [shown, more] = useState(PAGE), { day, result, airports, change } = tale;
   const lines = useMemo(() => rotations(day, change.swaps), [day, change.swaps]), at = open ? day.planes.findIndex(p => p.tail === open) : -1;

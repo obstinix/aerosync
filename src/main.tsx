@@ -22,7 +22,6 @@ function Failed({ retry }: { retry: () => void }) { return <main className="noti
 
 type Open = 'airports' | 'day' | 'planes' | 'how' | 'more' | null;
 const NOTHING: Stop[] = [], tailIn = () => new URLSearchParams(query()).get('follow');
-/** Links to the pages of earlier versions open the part of the film that took their place. */
 const first = (): Open => /^#\/aircraft/.test(location.hash) ? 'planes' : /^#\/about/.test(location.hash) ? 'how' : null;
 
 function Day({ base }: { base: Base }) {

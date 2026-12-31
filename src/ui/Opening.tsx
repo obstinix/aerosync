@@ -4,7 +4,6 @@ import { place, poseAt, projector, upright } from '../film/camera.ts';
 import { smooth } from '../film/motion.ts';
 import { onMap } from '../film/story.ts';
 
-/** While the land loads, India appears as its own airports, lit one after the other, exactly where the film will show them. */
 export function Opening({ airports, busy, minute, gone, calm }: { airports: Airport[]; busy: number[]; minute: number; gone: boolean; calm: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
