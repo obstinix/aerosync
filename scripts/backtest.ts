@@ -1,12 +1,3 @@
-/**
- * Tests the one assumption the model rests on: a late aircraft makes its next flight late by what its ground time cannot absorb.
- *
- * There is no public timetable with these flights, so "usual" is the middle takeoff time of the same flight on the other days
- * of the week. For each pair of flights by one aircraft, the arrival that really happened predicts the next departure.
- * The turnaround times are fitted on the first half of the week and tested on the second.
- *
- *     npm run backtest     writes public/data/backtest.json, and the limits for the site to public/data/limits.json
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_TURN, LATE, limitsOf, readDay, type Day } from '../src/engine.ts';
 
@@ -21,7 +12,6 @@ days.forEach((day, d) => day.planes.forEach(p => p.flights.forEach(f => {
 })));
 const usual = (number: string, from: number, day: number) => {
   const others = [...times.get(`${number} ${from}`)!].filter(([d]) => d !== day).map(([, off]) => off);
-  // A flight number that moves by hours between days has no usual time.
   return others.length >= 3 && Math.max(...others) - Math.min(...others) < 180 ? middle(others) : null;
 };
 

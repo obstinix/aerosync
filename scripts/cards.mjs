@@ -1,4 +1,3 @@
-// Makes the link preview and the home screen icon. Needs the development server and Chrome, like stills.mjs.
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const address = process.argv[2] ?? 'http://localhost:5173/', browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });

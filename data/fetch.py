@@ -1,10 +1,3 @@
-"""Downloads the open sources into data/raw. Keeps only aircraft registered in India.
-
-python data/fetch.py 2026-12-14 2026-12-20
-
-Each day streams about 3.6 GB from github.com/adsblol and keeps about 40 MB of it.
-"""
-
 import io
 import sys
 import tarfile
@@ -20,8 +13,6 @@ AIRLINES = ["IGO", "AIC", "AXB", "AKJ", "SEJ", "LLR", "SDG", "BDA"]
 
 
 class Parts(io.RawIOBase):
-    """The parts of a split archive, read as one stream."""
-
     def __init__(self, urls: list[str]):
         self.urls, self.part = urls, None
 
@@ -51,7 +42,7 @@ def tracks(day: date) -> None:
     with tarfile.open(fileobj=io.BufferedReader(Parts([base + ".aa", base + ".ab"]), 1 << 20), mode="r|") as archive:
         for member in archive:
             name = Path(member.name).name
-            if member.isfile() and name.startswith("trace_full_80"):  # 0x800000 to 0x83ffff is India's block.
+            if member.isfile() and name.startswith("trace_full_80"):
                 (folder / f"{name}.gz").write_bytes(archive.extractfile(member).read())
     (folder / "done").touch()
     print(day, len(list(folder.glob("*.gz"))), "aircraft", flush=True)

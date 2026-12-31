@@ -8,7 +8,6 @@ const index = read('index'), limits: Limits = read('limits'), days: Day[] = inde
 const airport = (code: string) => index.airports.findIndex((a: string[]) => a[0] === code);
 const close = (code: string, start: number, end: number): Change => ({ ...nothing(), closures: [{ airport: airport(code), start, end }] });
 
-// A made-up day: airport 0 is the hub. Plane A flies out and back twice, plane B once, late in the day.
 const roomy: Limits = { turn: { X: 40 }, perSlot: [9, 9, 9] };
 const small = (rows: Row[]) => readDay(rows);
 const DAY = small([['A', 'X', [['AAA1', 0, 1, 100, 160, 3], ['AAA2', 1, 0, 200, 260, 3], ['AAA3', 0, 2, 330, 400, 3]]], ['B', 'X', [['AAA9', 2, 0, 60, 120, 3], ['AAA8', 0, 1, 500, 560, 3]]]]);

@@ -6,7 +6,6 @@ let errors: string[] = [];
 test.beforeEach(({ page }) => { errors = []; page.on('pageerror', e => errors.push(e.message)); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-/** What the page tells people who cannot see the film. It always states the whole result. */
 const result = (page: Page) => page.getByRole('region', { name: 'The day' }).getByRole('status');
 const ready = (page: Page) => expect(page.locator('#film')).toHaveClass(/ready/, { timeout: 20_000 });
 const address = (page: Page) => decodeURIComponent(new URL(page.url()).hash);
@@ -20,7 +19,6 @@ test('the first visit shows a worked example', async ({ page }) => {
 test('the picture is drawn at least as finely as the screen shows it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('./');
   await ready(page); const drawn = () => page.locator('.picture canvas').evaluateAll(list => list.map(c => [(c as HTMLCanvasElement).width, c.clientWidth])); await expect.poll(drawn).toEqual([[1280, 1280]]);
-  // Machines without a graphics chip begin with the still picture, and are far too slow for the others.
   await page.getByRole('button', { name: 'How it works' }).click(); const still = await page.getByRole('radio', { name: /Still/ }).isChecked(); await page.keyboard.press('Escape');
   for (const quality of still ? [] : ['Full', 'Light', 'Still']) { await page.getByRole('button', { name: 'How it works' }).click(); await page.getByRole('radio', { name: new RegExp(quality) }).click(); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await expect.poll(drawn).toEqual([[1280, 1280]]); }
 });

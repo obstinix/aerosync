@@ -1,5 +1,3 @@
-// Makes every picture in the README from the running film, so none of them can show something the site does not do.
-// Needs the development server and Chrome: node scripts/readme.mjs http://localhost:5173/ [pictures|loop|film|banner,close,...]
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +8,6 @@ const open = async (width, height, hash = EXAMPLE, scale = 2) => { const p = awa
 const at = async (p, minute) => { await p.evaluate(m => { const f = window.__player; f.play(false); f.seek(m); }, minute); await wait(p, 3200); };
 const save = async (p, name, quality = 82, size = null) => { const shot = await p.screenshot({ type: 'png' }), q = await browser.newPage(); const data = await q.evaluate(async ({ url, quality, size }) => { const i = new Image(); i.src = url; await i.decode(); const w = size ?? i.width, c = Object.assign(document.createElement('canvas'), { width: w, height: Math.round(i.height * w / i.width) }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/webp', quality / 100); }, { url: `data:image/png;base64,${shot.toString('base64')}`, quality, size }); writeFileSync(`${out}${name}.webp`, Buffer.from(data.split(',')[1], 'base64')); await q.close(); };
 
-/** A page in the type and colours of the site, for the banner, the chart and the phones. */
 const font = w => `@font-face{font-family:Spectral;font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/spectral/files/spectral-latin-${w}-normal.woff2`).toString('base64')})}`, look = `<style>${[200, 300, 400].map(font).join('')}*{margin:0;box-sizing:border-box}body{background:#05070c;color:#fff4e2;font:300 24px/1.3 Spectral;font-feature-settings:"lnum","tnum"}</style>`;
 const page = async (width, height, html) => { const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 }); await p.setContent(look + html); await p.evaluate(() => document.fonts.ready); await wait(p, 200); return p; };
 
@@ -30,7 +27,6 @@ const pictures = {
     const { error, lateBefore } = JSON.parse(readFileSync('public/data/backtest.json', 'utf8')), rows = [['AeroSync', error.model, 1], ['Assuming the same delay again', error.sameDelay], ['Assuming it leaves on time', error.onTime]], most = Math.max(...rows.map(r => r[1]));
     const p = await page(1200, 292, `<style>body{padding:34px 48px}p{font-size:25px;margin-bottom:20px}div{display:grid;grid-template-columns:380px 1fr;align-items:center;padding:9px 0}span{display:flex;align-items:center;gap:18px;font-size:34px;font-weight:200}i{height:4px;background:#b9b4ab}.us{color:#ffe2ae}.us i{height:9px;background:#ff9a4a}</style><p>Average error for the next departure of a late aircraft, ${lateBefore} flights</p>${rows.map(([n, v, us]) => `<div class="${us ? 'us' : ''}">${n}<span><i style="width:${v / most * 540}px"></i>${v} min</span></div>`).join('')}`); await save(p, 'accuracy', 90);
   },
-  /** Charts of the experiments, drawn from the numbers that `npm run study` wrote. */
   async charts() {
     const d = JSON.parse(readFileSync('assets/readme/study.json', 'utf8')), W = 1200, L = 96, R = 40, at = (v, a, b, x, y) => x + (v - a) / (b - a) * (y - x), T = (x, y, t, more = '') => `<text x="${x}" y="${y}" ${more}>${t}</text>`, hhmm = m => `${String(Math.floor((m + 240) / 60) % 24).padStart(2, '0')}:${String((m + 240) % 60).padStart(2, '0')}`;
     const frame = (h, title, body) => `<style>body{padding:0}svg{display:block}text{font:300 21px Spectral;fill:#fff4e2}.t{font-size:28px}.s{fill:#b9b4ab;font-size:19px}.k{fill:#ff9a4a}.d{fill:#ff5a36}</style><svg width="${W}" height="${h}">${T(48, 52, title, 'class="t"')}${body}</svg>`, key = (x, y) => `<rect x="${x}" y="${y - 13}" width="15" height="15" fill="#ff5a36"/>${T(x + 24, y, 'held directly', 'class="s"')}<rect x="${x + 160}" y="${y - 13}" width="15" height="15" fill="#ff9a4a"/>${T(x + 184, y, 'aircraft came in late', 'class="s"')}`;
@@ -44,20 +40,17 @@ const pictures = {
     };
     for (const [name, [h, title, body]] of Object.entries(list)) { const p = await page(W, h, frame(h, title, body(h))); await save(p, `study-${name}`, 90); await p.close(); }
   },
-  /** Between the sections the sun moves on, from before dawn at the top of the page to the next night at its end. */
   async lines() {
     const { sunHeight } = await import('../src/film/camera.ts'), n = 12, X = m => 40 + m / 1500 * 1120, Y = m => 40 - sunHeight(m) * 30, path = (a, b) => `M${Array.from({ length: 60 }, (_, i) => { const m = a + (b - a) * i / 59; return `${X(m).toFixed(1)} ${Y(m).toFixed(1)}`; }).join('L')}`;
     for (let i = 0; i < n; i++) { const m = 60 + i * 1380 / (n - 1), up = sunHeight(m) > -0.02; writeFileSync(`${out}line-${i + 1}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 80"><rect width="1200" height="80" rx="4" fill="#05070c"/><path d="M40 40H1160" stroke="#fff4e2" stroke-opacity=".22"/><path d="${path(0, 1500)}" fill="none" stroke="#fff4e2" stroke-opacity=".6" stroke-width="1.4"/><path d="${path(90, 270)}" fill="none" stroke="#ff9a4a" stroke-width="5"/>${up ? `<circle cx="${X(m).toFixed(1)}" cy="${Y(m).toFixed(1)}" r="20" fill="#ffe2ae" opacity=".15"/>` : ''}<circle cx="${X(m).toFixed(1)}" cy="${Y(m).toFixed(1)}" r="9" fill="${up ? '#ffe2ae' : '#05070c'}" stroke="#ffe2ae" stroke-width="1.8"/></svg>\n`); }
   },
 };
-/** A page whose clock only moves when it is told to, transitions included, so that no frame is ever dropped however long it takes to take. */
 async function reel(width, height, scale) {
   const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   await p.addInitScript(sharp => { localStorage.setItem('aerosync.picture', 'full'); window.__sharp = sharp; let t = 0, id = 0; const q = new Map(); window.requestAnimationFrame = f => { q.set(++id, f); return id; }; window.cancelAnimationFrame = i => q.delete(i); performance.now = () => t; window.__tick = ms => { t += ms; const c = [...q.values()]; q.clear(); for (const f of c) f(t); for (const a of document.getAnimations()) { a.pause(); a.currentTime = Math.min((a.currentTime ?? 0) + ms, a.effect.getComputedTiming().endTime); if (a.currentTime >= a.effect.getComputedTiming().endTime) a.finish(); } }; }, scale);
   await p.goto(address + EXAMPLE); await p.waitForSelector('h1');
   return { p, step: (n, ms = 1000 / 60) => p.evaluate(([n, ms]) => { for (let i = 0; i < n; i++) window.__tick(ms); }, [n, ms]), shoot: async quality => p.screenshot({ type: 'jpeg', quality, scale: 'device' }) };
 }
-/** The key moment as a loop: Delhi goes dark, the aircraft wait, the delay travels, and the whole day in one exposure. */
 async function loop() {
   const { p, step, shoot } = await reel(1200, 750, 1.6); await p.addStyleTag({ content: 'h1{display:none!important}.labels{opacity:1!important}.line{opacity:1!important}' });
   for (let i = 0; i < 60; i++) { await step(4); await wait(p, 60); if (await p.locator('#film.ready').count() && i > 25) break; }
@@ -70,13 +63,11 @@ async function loop() {
   }
   writeFileSync(`${out}loop.webp`, animate(frames, width, height, Math.round(1000 / fps)));
 }
-/** The whole film from the first lamp to the last exposure, 3840 by 2160 at 30 frames a second. Needs ffmpeg: FFMPEG=path. */
 async function film4k() {
   const { p, step, shoot } = await reel(1920, 1080, 2), f = spawn(process.env.FFMPEG ?? 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '30', '-i', '-', '-c:v', 'libx264', '-crf', process.env.CRF ?? '23.5', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', 'public/film-4k.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
   let ended = 0; for (let i = 0; i < 1200 && ended < 75; i++) { await step(2); if (await p.evaluate(() => window.__player?.minute >= 1500)) ended++; const s = await shoot(95); if (!i) console.log('first frame', s.length); if (!f.stdin.write(s)) await new Promise(r => f.stdin.once('drain', r)); if (i % 150 === 0) console.log('frame', i); }
   f.stdin.end(); await new Promise(r => f.on('close', r));
 }
-/** Puts finished WebP pictures into one endless animation. Every frame is whole, so no block of an old frame can stay behind. */
 function animate(frames, width, height, ms) {
   const three = n => Buffer.from([n & 255, (n >> 8) & 255, (n >> 16) & 255]), chunk = (id, body) => { const size = Buffer.alloc(4); size.writeUInt32LE(body.length); return Buffer.concat([Buffer.from(id), size, body, Buffer.alloc(body.length % 2)]); };
   const picture = f => { for (let i = 12; i < f.length;) { const id = f.toString('latin1', i, i + 4), n = f.readUInt32LE(i + 4) + 8, end = i + n + n % 2; if (id === 'VP8 ' || id === 'VP8L') return f.subarray(i, end); i = end; } throw new Error('no picture in this frame'); };

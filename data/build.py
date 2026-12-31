@@ -1,12 +1,3 @@
-"""Turns raw position reports into flights, and measures how far they can be trusted.
-
-python data/build.py      reads data/raw, writes public/data
-
-A flight is a stretch of one aircraft's track under one flight number. Where the track starts or ends out of
-receiver range, the airport is inferred from the published route, from the same flight on other days and from where
-the aircraft turns up next. Nothing is guessed when these disagree: the flight is left out.
-"""
-
 import csv
 import gzip
 import json
@@ -31,8 +22,8 @@ CITIES = {
     "JSA": "Jaisalmer", "KJB": "Kurnool", "MYQ": "Mysuru", "PNY": "Puducherry", "RJA": "Rajahmundry", "SAG": "Shirdi", "TCR": "Thoothukudi",
 }  # fmt: skip
 IST = timedelta(hours=5, minutes=30)
-DAY_STARTS = 4 * 60  # An operating day runs from 04:00 to 04:00 in India.
-LOW = 9000  # Feet. Below this and within NEAR km, an aircraft belongs to that airport.
+DAY_STARTS = 4 * 60
+LOW = 9000
 NEAR = 40
 
 
@@ -73,7 +64,6 @@ AIRPORTS = Airports()
 
 
 def read_track(files: list[Path]) -> tuple[dict, list[tuple]]:
-    """(time, lat, lon, altitude or 0 on the ground, flight number) for one aircraft over all days."""
     about, points, name = {}, [], ""
     for file in files:
         data = json.loads(gzip.decompress(file.read_bytes()))
@@ -88,7 +78,6 @@ def read_track(files: list[Path]) -> tuple[dict, list[tuple]]:
 
 
 def stopped_between(p: tuple, q: tuple) -> bool:
-    """Whether the silence between two reports is too long for the distance, so there was a stop in between."""
     minutes = (q[0] - p[0]) / 60
     if minutes < 20:
         return False
@@ -97,7 +86,6 @@ def stopped_between(p: tuple, q: tuple) -> bool:
 
 
 def pieces(points: list[tuple]) -> list[list[tuple]]:
-    """The airborne stretches under one airline flight number, with the ground reports that touch them."""
     out: list[list[tuple]] = []
     for p in points:
         if not re.match(r"^[A-Z]{3}\d", p[4]) or p[4][:3] not in AIRLINES:
@@ -109,7 +97,6 @@ def pieces(points: list[tuple]) -> list[list[tuple]]:
                 last.append(p)
                 continue
         out.append([p])
-    # Crews change the number late. A stretch that repeats the last number and runs straight into a new one is the start of the new flight.
     for i in range(len(out) - 2, 0, -1):
         if out[i][0][4] == out[i - 1][0][4] and out[i + 1][0][4] != out[i][0][4] and out[i + 1][0][0] - out[i][-1][0] < 1200:
             name = out[i + 1][0][4]
@@ -148,10 +135,7 @@ def published() -> dict[str, list[str]]:
 
 
 class Minutes:
-    """Minutes between the runway and a point in the air, fitted on flights that were seen all the way."""
-
     def __init__(self, samples: list[tuple[float, float, float]]):
-        # Least squares for minutes = a + b * km + c * thousands of feet.
         rows = [(1.0, d, h) for d, h, _ in samples]
         m = [[sum(r[i] * r[j] for r in rows) for j in range(3)] + [sum(r[i] * s[2] for r, s in zip(rows, samples, strict=True))] for i in range(3)]
         for i in range(3):
@@ -166,7 +150,6 @@ class Minutes:
 
 
 def towards(end: dict, code: str, last: bool) -> bool:
-    """Whether the track points at (or away from) this airport, as it must when the airport is out of sight."""
     distance = km(end["at"], AIRPORTS.at[code])
     if distance < 80:
         return True
@@ -175,7 +158,6 @@ def towards(end: dict, code: str, last: bool) -> bool:
 
 
 def infer(flight: dict, last: bool, known: dict, routes: dict, neighbour: str | None) -> str | None:
-    """The airport at the unseen end. Needs evidence that fits the track, and no equal evidence against it."""
     other = flight["from" if last else "to"]["airport"]
     votes: Counter = Counter()
     for (origin, destination), count in known.get(flight["flight"], {}).items():
@@ -198,7 +180,6 @@ def infer(flight: dict, last: bool, known: dict, routes: dict, neighbour: str | 
 
 
 def settle(by_tail: dict[str, list[dict]], routes: dict, hide: set[int] = frozenset()) -> None:
-    """Fills in the airports. `hide` pretends some seen ends were not seen, to test the inference."""
     known: dict = defaultdict(Counter)
     for flights in by_tail.values():
         for f in flights:
@@ -232,7 +213,6 @@ def main() -> None:
     total = sum(len(f) for f in tails.values())
     print(len(tails), "aircraft", total, "stretches under a flight number")
 
-    # Test the inference: hide one seen end in five, and see whether it comes back right.
     ends = [f[s] for fs in tails.values() for f in fs for s in ("from", "to") if f[s]["seen"]]
     hidden = {id(e) for i, e in enumerate(ends) if i * 7919 % 5 == 0}
     settle(tails, routes, hidden)
@@ -242,7 +222,6 @@ def main() -> None:
     print("airport inference", airport_test)
     settle(tails, routes)
 
-    # Fit how long the unseen part takes, on tracks seen down to the ground.
     samples = {False: [], True: []}
     with Pool() as pool:
         for part in pool.imap_unordered(approach_samples, files.values(), chunksize=8):
@@ -274,7 +253,6 @@ def main() -> None:
                 continue
             legs.append({"tail": tail, "type": f["type"], "flight": f["flight"], "from": a["airport"], "to": b["airport"], "off": off, "on": on, "seen": [bool(a["seen"]), bool(b["seen"])]})  # fmt: skip
     legs.sort(key=lambda x: (x["tail"], x["off"]))
-    # An aircraft cannot fly two flights at once. Estimated times may overlap a little; beyond that, the worse-seen flight goes.
     kept: list[dict] = []
     for x in legs:
         while kept and kept[-1]["tail"] == x["tail"] and x["off"] < kept[-1]["on"] - 900:
@@ -290,7 +268,6 @@ def main() -> None:
 
 
 def write(legs: list[dict], quality: dict) -> None:
-    """One file per operating day, with times in minutes after 04:00 in India."""
     used = sorted({c for x in legs for c in (x["from"], x["to"])})
     days = defaultdict(list)
     for x in legs:
@@ -299,7 +276,6 @@ def write(legs: list[dict], quality: dict) -> None:
         x["start"] = int((local - midnight).total_seconds() // 60)
         x["minutes"] = max(1, round((x["on"] - x["off"]) / 60))
         days[midnight.date().isoformat()].append(x)
-    # Raw days start at 05:30 in India, so the first operating day lacks its early flights.
     raw = sorted(p.name for p in RAW.glob("20??-??-??"))
     complete = [d for d in sorted(days) if raw[0] < d <= raw[-1]]
     OUT.mkdir(parents=True, exist_ok=True)
@@ -318,7 +294,6 @@ def write(legs: list[dict], quality: dict) -> None:
 
 
 def approach_samples(files: list[Path]) -> list[tuple]:
-    """Points between 30 and 600 km from a runway whose takeoff or landing was seen, with the minutes to it."""
     out = []
     for piece in pieces(read_track(files)[1]):
         for last in (False, True):

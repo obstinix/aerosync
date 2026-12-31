@@ -1,4 +1,3 @@
-// Takes the four pictures that the still version draws on, from the film itself. Needs `npm run dev` on port 5173, or another address as the first argument, and Chrome.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const address = process.argv[2] ?? 'http://localhost:5173/', out = 'src/film/stills', taken = { night: 1300, dawn: 200, noon: 480, dusk: 800 };
